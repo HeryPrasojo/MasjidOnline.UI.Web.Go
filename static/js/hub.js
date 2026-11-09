@@ -73,6 +73,21 @@ const moHub = {};
         return invoke("DonationDonationRequestFail", request);
     }
 
+    moHub.sendDonationDonationApproveSuccess = async (request) =>
+    {
+        return invoke("DonationDonationApproveSuccess", request);
+    }
+
+    moHub.sendDonationDonationRejectSuccess = async (request) =>
+    {
+        return invoke("DonationDonationRejectSuccess", request);
+    }
+
+    moHub.sendDonationDonationRequestSuccess = async (request) =>
+    {
+        return invoke("DonationDonationRequestSuccess", request);
+    }
+
 
     moHub.sendUserInternalAdd = async (request) =>
     {

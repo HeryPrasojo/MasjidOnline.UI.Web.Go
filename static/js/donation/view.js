@@ -102,7 +102,41 @@
 
         if (data.Status == 2)
         {
-            if (successButtonElement) successButtonElement.classList.remove("display-none");
+            if (successButtonElement)
+            {
+                successButtonElement.classList.remove("display-none");
+
+                successButtonElement.addEventListener(
+                    "click",
+                    async function () 
+                    {
+                        successButtonElement.disabled = true;
+
+                        moDialog.show({
+                            type: 'confirmation',
+                            onClose: () =>
+                            {
+                                successButtonElement.disabled = false;
+                            },
+                            onYes: async () =>
+                            {
+                                const json = await moHub.sendDonationDonationRequestSuccess({
+                                    Description: descriptionInputElement.value,
+                                    Id: id,
+                                });
+
+                                if (json.ResultCode) return showButtonError(json.ResultMessage);
+
+                                buttonMessageElement.style.color = messageColor;
+                                buttonMessageElement.textContent = moLocale.get(['Success. Reloading ...']);
+                                buttonMessageElement.classList.toggle("loading");
+
+                                location.reload();
+                            }
+                        });
+                    }
+                );
+            }
 
             if (failButtonElement)
             {
@@ -190,6 +224,8 @@
                                 buttonMessageElement.style.color = messageColor;
                                 buttonMessageElement.textContent = moLocale.get(['Success. Reloading ...']);
                                 buttonMessageElement.classList.toggle("loading");
+
+                                location.reload();
                             }
                         });
                     }
@@ -229,6 +265,100 @@
                         try
                         {
                             const json = await moHub.sendDonationDonationRejectFail({
+                                Description: descriptionInputElement.value,
+                                Id: id,
+                            });
+
+                            if (json.ResultCode) return showFailRejectError(json.ResultMessage);
+
+                            failRejectMessageElement.style.color = messageColor;
+                            failRejectMessageElement.textContent = moLocale.get(['Success. Reloading ...']);
+                            failRejectMessageElement.classList.toggle("loading");
+
+                            location.reload();
+                        }
+                        catch (e)
+                        {
+                            showFailRejectError(e.message);
+                        }
+                    }
+                );
+            }
+        }
+        else if (data.Status == 8)
+        {
+            requestByRowElement.classList.remove("display-none");
+            requestDateTimeRowElement.classList.remove("display-none");
+
+            if (approveButtonElement)
+            {
+                approveButtonElement.classList.remove("display-none");
+
+                approveButtonElement.addEventListener(
+                    "click",
+                    async function () 
+                    {
+                        approveButtonElement.disabled = true;
+
+                        moDialog.show({
+                            type: 'confirmation',
+                            onClose: () =>
+                            {
+                                approveButtonElement.disabled = false;
+                            },
+                            onYes: async () =>
+                            {
+                                const json = await moHub.sendDonationDonationApproveSuccess({
+                                    Description: descriptionInputElement.value,
+                                    Id: id,
+                                });
+
+                                if (json.ResultCode) return showButtonError(json.ResultMessage);
+
+                                buttonMessageElement.style.color = messageColor;
+                                buttonMessageElement.textContent = moLocale.get(['Success. Reloading ...']);
+                                buttonMessageElement.classList.toggle("loading");
+
+                                location.reload();
+                            }
+                        });
+                    }
+                );
+            }
+
+            if (rejectButtonElement)
+            {
+                rejectButtonElement.classList.remove("display-none");
+
+                rejectButtonElement.addEventListener(
+                    "click",
+                    async function () 
+                    {
+                        reject2ButtonElement.classList.remove("display-none");
+                        if (fail2ButtonElement) fail2ButtonElement.classList.add("display-none");
+
+                        failRejectDialogElement.showModal();
+                    }
+                );
+            }
+
+            if (reject2ButtonElement)
+            {
+                reject2ButtonElement.addEventListener(
+                    "click",
+                    async function () 
+                    {
+                        if (!failRejectForm.reportValidity()) return;
+
+                        reject2ButtonElement.disabled = true;
+
+                        failRejectMessageElement.textContent = '\u00A0\u00A0\u00A0\u00A0';
+
+                        reject2ButtonElement.classList.toggle("loading");
+
+                        try
+                        {
+                            const json = await moHub.sendDonationDonationRejectSuccess({
                                 Description: descriptionInputElement.value,
                                 Id: id,
                             });
