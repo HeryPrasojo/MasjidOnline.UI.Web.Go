@@ -58,6 +58,12 @@ const moHub = {};
     });
 
 
+    moHub.sendContactListAdd = async (request) =>
+    {
+        return invoke("ContactListAdd", request);
+    }
+
+
     moHub.sendDonationDonationApproveFail = async (request) =>
     {
         return invoke("DonationDonationApproveFail", request);

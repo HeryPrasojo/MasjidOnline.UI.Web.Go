@@ -18,18 +18,30 @@
                 <button type='button' id='navPortraitTheRestButton'>dd</button>
                 <ul class='display-none' id='navPortraitTheRest'>
                     <li class='navPortraitTheRestItem'>
-                        <a href='/e'>ee</a>
+                        <div class='navPortraitTheRestSubItemParent'>
+                            <div class='navPortraitTheRestSubItemParentText'>
+                                <a href='/contactList'>{{ .T "Contact List" }}</a>
+                            </div>
+                            <div class='navPortraitTheRestSubItemParentButtonHolder'>
+                                <button type='button' id='navPortraitTheRestSubItemParentContactListButton'>ff</button>
+                            </div>
+                        </div>
+                        <ul class='navPortraitTheRestSubItemHolder'>
+                            <li class='navPortraitTheRestSubItem'>
+                                <a href='/contactList/add'>Add</a>
+                            </li>
+                        </ul>
                     </li>
                     <li class='navPortraitTheRestItem'>
-                        <div id='navPortraitTheRestSubItemParent'>
-                            <div id='navPortraitTheRestSubItemParentDonationText'>
+                        <div class='navPortraitTheRestSubItemParent'>
+                            <div class='navPortraitTheRestSubItemParentText'>
                                 <a href='/donation'>Donation</a>
                             </div>
-                            <div id='navPortraitTheRestSubItemParentDonationButtonHolder'>
+                            <div class='navPortraitTheRestSubItemParentButtonHolder'>
                                 <button type='button' id='navPortraitTheRestSubItemParentDonationButton'>ff</button>
                             </div>
                         </div>
-                        <ul id='navPortraitTheRestSubItemHolder'>
+                        <ul class='navPortraitTheRestSubItemHolder'>
                             <li class='navPortraitTheRestSubItem' id='navPortraitTheRestSubItemDonationPayment'>
                                 <a href='/donation/payment'>Payment</a>
                             </li>

@@ -166,17 +166,17 @@ body
         display: block;
     }
 
-    #navPortraitTheRestSubItemParent
+    .navPortraitTheRestSubItemParent
     {
         display: flex;
     }
 
-    #navPortraitTheRestSubItemParentDonationText
+    .navPortraitTheRestSubItemParentText
     {
         flex: 1 1 auto;
     }
 
-    #navPortraitTheRestSubItemParentDonationButtonHolder
+    .navPortraitTheRestSubItemParentButtonHolder
     {
         flex: 0 0 1.5em;
     }

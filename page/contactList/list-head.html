@@ -1,0 +1,8 @@
+{{ define "css" }}
+<link rel="stylesheet" href="//{{ .Environment.StaticHost }}/css/contactList/list.css" />
+{{ end }}
+
+{{ define "js" }}
+<script src='//{{ .Environment.StaticHost }}/js/navigation.js' defer></script>
+<script src='//{{ .Environment.StaticHost }}/js/contactList/list.js' defer></script>
+{{ end }}

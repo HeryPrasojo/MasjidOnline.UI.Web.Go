@@ -3,6 +3,8 @@ package main
 var dictionary = map[string][2]string{
 	"About":        {"", "Tentang"},
 	"MasjidOnline": {"", ""},
-	"Donation":        {"", ""},
+	"Donation":     {"", ""},
 	"Home":         {"", "Beranda"},
+	"Contact":      {"", "Kontak"},
+	"Contact List": {"", "Daftar Kontak"},
 }

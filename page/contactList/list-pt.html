@@ -1,0 +1,9 @@
+{{ define "content-pt" }}
+<h1>{{ .T .Title }}</h1>
+<div class='contactListToolbar'>
+    <label for='contactSearch'>Search</label>
+    <input type='search' id='contactSearch' placeholder='Search contacts' autocomplete='off' />
+</div>
+<div id='contactListMessage' role='status'>Loading contacts...</div>
+<div id='contactList' class='contactList'></div>
+{{ end }}

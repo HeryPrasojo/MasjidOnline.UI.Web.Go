@@ -1,0 +1,42 @@
+#contactSearch
+{
+    width: min(24em, 100%);
+}
+
+.contactListToolbar
+{
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    margin-block: 1em;
+}
+
+.contactList
+{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
+    gap: 1em;
+}
+
+.contactCard
+{
+    border: 1px solid currentColor;
+    border-radius: 0.35em;
+    padding: 1em;
+}
+
+.contactCard h2
+{
+    margin: 0 0 0.35em;
+    font-size: 1.1em;
+}
+
+.contactRole
+{
+    margin: 0 0 0.75em;
+}
+
+.contactValue
+{
+    overflow-wrap: anywhere;
+}
