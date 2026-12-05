@@ -58,6 +58,11 @@ const moHub = {};
     });
 
 
+    moHub.receiveContactList = async (request) =>
+    {
+        return invoke("ContactListTable", request);
+    }
+
     moHub.sendContactListAdd = async (request) =>
     {
         return invoke("ContactListAdd", request);
