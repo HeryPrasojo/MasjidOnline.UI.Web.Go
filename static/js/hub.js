@@ -1,6 +1,6 @@
 const moHub = {};
 
-(() =>
+(async () =>
 {
     const userType = moCookie.getUserType();
 
@@ -32,20 +32,40 @@ const moHub = {};
     const sessionId = moStorage.getSession();
 
     const connection = new signalR.HubConnectionBuilder()
-        .withServerTimeout(64000)
+        .configureLogging(signalR.LogLevel.Warning)
+        .withAutomaticReconnect(
+            {
+                nextRetryDelayInMilliseconds: (retryContext) =>
+                {
+                    return retryContext.previousRetryCount < 16 ? (retryContext.previousRetryCount * 1000) : 16000;
+                }
+            })
+        .withServerTimeout(32000)
         .withUrl(
             mo.hubUri,
             {
                 accessTokenFactory: () => sessionId,
                 withCredentials: false,
             })
-        .configureLogging(signalR.LogLevel.Warning)
         .build();
 
-    connection.onclose(async () =>
+    connection.onclose(() =>
     {
-        if (moCookie.getUserType()) startConnection();
+        console.log('onclose, state: ' + connection.state);
     });
+
+    const onHubReconnectingEvent = new Event("hub.reconnecting");
+    connection.onreconnecting(() =>
+    {
+        document.dispatchEvent(onHubReconnectingEvent);
+    });
+
+    const onHubReconnectedEvent = new Event("hub.reconnected");
+    connection.onreconnected(() =>
+    {
+        document.dispatchEvent(onHubReconnectedEvent);
+    });
+
 
     connection.on('logout', () =>
     {
@@ -182,6 +202,9 @@ const moHub = {};
 
     async function invoke(methodName, ...requests)
     {
+        if (connection.state == signalR.HubConnectionState.Disconnected)
+            await connection.start();
+
         const result = await connection.invoke(methodName, ...requests);
 
         console.log('invoke result: \n', result);

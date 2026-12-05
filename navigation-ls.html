@@ -8,6 +8,7 @@
 			<li class='navLandscapeItem' id='navLandscapeAbout'>
 				<a href='/about'>{{ .T "About" }}</a>
 			</li>
+			{{ if ne .User.Type 1 }}
 			<li class='navLandscapeItem' id='navLandscapeContact'>
 				<div>
 					<a href='/contactList'>{{ .T "Contact List" }}</a>
@@ -18,6 +19,7 @@
 					</li>
 				</ul>
 			</li>
+			{{ end }}
 			<li class='navLandscapeItem' id='navLandscapeDonation'>
 				<div>
 					<a href='/donation'>Donation</a>

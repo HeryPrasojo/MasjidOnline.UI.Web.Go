@@ -3,6 +3,16 @@ body
     margin: 0;
 }
 
+#hubState
+{
+    color: green;
+}
+
+#hubState.connecting
+{
+    color: red;
+}
+
 #layout
 {}
 

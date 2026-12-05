@@ -30,6 +30,27 @@ const moLayout = {
 
 	screen.orientation.addEventListener("change", layout);
 
+
+	window.addEventListener("load", () =>
+	{
+		const hubStateElement = mo.getElementById('hubState');
+
+		if (moHub.isStarted) onHubConnected();
+		else document.addEventListener('hub.started', onHubConnected);
+
+		document.addEventListener('hub.reconnected', onHubConnected);
+		document.addEventListener('hub.reconnecting', () =>
+		{
+			hubStateElement.classList.add('connecting');
+		});
+
+		function onHubConnected()
+		{
+			hubStateElement.classList.remove('connecting');
+		}
+	});
+
+
 	async function layout()
 	{
 		const contentLayout = mo.getElementById('contentLayout');

@@ -41,7 +41,7 @@
 		<div id='pageLoading' class='loading'>{{ .T "Loading..." }}</div>
 		<div id='layout'>
 			<header id='headerLayout'>
-				<div id='title'>{{ .T "MasjidOnline" }}</div>
+				<div id='title'>{{ .T "MasjidOnline" }}<span id='hubState' class='connecting'>*</span></div>
 			</header>
 			{{ if eq .Orientation 0 }}
 			{{ template "layout-ls" . }}
