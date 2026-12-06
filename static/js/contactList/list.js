@@ -47,7 +47,7 @@
                 const nameElement = contactElement.querySelector('.name');
                 const linkElement = contactElement.querySelector('a');
 
-                nameElement.textContent = record.NickName;
+                nameElement.textContent = record.Name;
                 linkElement.setAttribute('href', linkElement.getAttribute('href') + record.Id);
 
                 contactListHolder.append(contactElement);

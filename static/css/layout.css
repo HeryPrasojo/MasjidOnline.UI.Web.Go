@@ -10,7 +10,16 @@ body
 
 #hubState.connecting
 {
+    animation: connecting 1s infinite;
     color: red;
+}
+
+@keyframes connecting
+{
+    50%
+    {
+        opacity: 0.1;
+    }
 }
 
 #layout

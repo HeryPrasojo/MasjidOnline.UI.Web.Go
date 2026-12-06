@@ -20,6 +20,12 @@
         min-width: 1em;
     }
 
+    .field .list
+    {
+        margin: 0;
+        padding-inline-start: 1em;
+    }
+
     .field .label.checkbox::after
     {
         content: ':';

@@ -1,0 +1,106 @@
+{{ define "content-pt" }}
+<h1>Internal User View</h1>
+{{ if .Permission.UserInternalPermissionUpdate }}
+<div class='display-none' id='relatedGroup'>
+    <a id='permissionLink' href='/user/internal/permission'>{{ .T "Permission" }}</a>
+</div>
+{{ end }}
+<div id='internalUserMessage' class='spacer-top loading'>Loading ...</div>
+<div class='view spacer-top'>
+    <div class='field'>
+        <div class='label'>Id</div>
+        <div class='value' id='internalUserIdField'>
+            <span class='loading'>Loading...</span>
+        </div>
+    </div>
+    <div class='field'>
+        <div class='label'>Name</div>
+        <div class='value'>
+            <span id='nameField'><span class='loading'>Loading...</span></span>
+        </div>
+    </div>
+    <div class='field'>
+        <div class='label'>Contact</div>
+        <div class='value'>
+            <span id='contactField'><span class='loading'>Loading...</span></span>
+        </div>
+    </div>
+    <div class='field'>
+        <div class='label'>Request date time</div>
+        <div class='value'>
+            <span id='dateTimeField'><span class='loading'>Loading...</span></span>
+        </div>
+    </div>
+    <div class='field'>
+        <div class='label'>Request by</div>
+        <div class='value'>
+            <span id='addNameField'><span class='loading'>Loading...</span></span>
+        </div>
+    </div>
+    <div class='field'>
+        <div class='label'>Status</div>
+        <div class='value'>
+            <span id='statusField'><span class='loading'>Loading...</span></span>
+        </div>
+    </div>
+    <div class='spacer-top'></div>
+    <div class='field nonNew' id='editNameRow'>
+        <div class='label'>Update by</div>
+        <div class='value'>
+            <span id='editNameField'><span class='loading'>Loading...</span></span>
+        </div>
+    </div>
+    <div class='field nonNew' id='editDateTimeRow'>
+        <div class='label'>Update date time</div>
+        <div class='value'>
+            <span id='editDateTimeField'><span class='loading'>Loading...</span></span>
+        </div>
+    </div>
+    <div class='field display-none' id='descriptionRow'>
+        <div class='label'>Description</div>
+        <div class='value'>
+            <span id='descriptionField'><span class='loading'>Loading...</span></span>
+        </div>
+    </div>
+    {{ if or .Permission.UserInternalAdd .Permission.UserInternalApprove }}
+    {{ if .Permission.UserInternalApprove }}
+    <div class='message spacer-top'>
+        <div id='approveMessage'>&nbsp;</div>
+    </div>
+    {{ end }}
+    <div class='button spacer-top display-none' id='buttonRow'>
+        {{ if .Permission.UserInternalAdd }}
+        <button type='button' id='cancelButton'>Cancel</button>
+        {{ end }}
+        {{ if .Permission.UserInternalApprove }}
+        <button type='button' id='approveButton'>Approve</button>
+        <button type='button' id='rejectButton'>Reject</button>
+        {{ end }}
+    </div>
+    {{ end }}
+</div>
+{{ if or .Permission.UserInternalAdd .Permission.UserInternalApprove }}
+<dialog id='cancelRejectDialog'>
+    <form id='cancelRejectForm'>
+        <div class='field'>
+            <div class='label'>Description</div>
+            <div>
+                <textarea id='descriptionInput' maxlength='255' required></textarea>
+            </div>
+        </div>
+        <div class='message spacer-top'>
+            <div id='cancelRejectMessage'>&nbsp;</div>
+        </div>
+        <div class='button spacer-top'>
+            {{ if .Permission.UserInternalAdd }}
+            <button type='button' id='cancel2Button' class='display-none'>Cancel</button>
+            {{ end }}
+            {{ if .Permission.UserInternalApprove }}
+            <button type='button' id='reject2Button' class='display-none'>Reject</button>
+            {{ end }}
+            <button type='button' id='cancelRejectCloseButton'>{{ .T "Close" }}</button>
+        </div>
+    </form>
+</dialog>
+{{ end }}
+{{ end }}

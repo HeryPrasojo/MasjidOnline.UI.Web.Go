@@ -88,6 +88,16 @@ const moHub = {};
         return invoke("ContactListAdd", request);
     }
 
+    moHub.sendContactListDelete = async (request) =>
+    {
+        return invoke("ContactListDelete", request);
+    }
+
+    moHub.sendContactListView = async (request) =>
+    {
+        return invoke("ContactListView", request);
+    }
+
 
     moHub.sendDonationDonationApproveFail = async (request) =>
     {

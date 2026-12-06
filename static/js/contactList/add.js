@@ -34,7 +34,7 @@
             try
             {
                 const json = await moHub.sendContactListAdd({
-                    NickName: nameElement.value,
+                    Name: nameElement.value,
                     Contact: contactElement.value,
                 });
 

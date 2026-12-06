@@ -1,0 +1,38 @@
+{{ define "content-ls" }}
+<h1>Contact List View</h1>
+<div id='pageMessage' class='spacer-top loading'>{{ .T "Loading..." }}</div>
+<form id='addForm' class='form spacer-top'>
+    <div class='field'>
+        <div class='label'>
+            <div class='label'>{{ .T "Id" }}</div>
+        </div>
+        <div class='value' id='idField'>
+            <span class='loading'>{{ .T "Loading..." }}</span>
+        </div>
+    </div>
+    <div class='field spacer-top'>
+        <div class='label required'>{{ .T "Name" }}</div>
+        <div class='value'>
+            <input type='text' id='nameInput' placeholder='{{ .T "Loading..." }}' maxlength='255' required autofocus />
+        </div>
+    </div>
+    <div class='field spacer-top'>
+        <div class='label'>{{ .T "Emails" }}</div>
+        <div class='value'>
+            <ul id='emailsHolder' class='list'>
+                <li class='loading'>{{ .T "Loading..." }}</li>
+                <li class='email template'>
+                    <a class='email' href='/contactList/view/email?i='></a>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class='message spacer-top'>
+        <div id='buttonMessage'>&nbsp;</div>
+    </div>
+    <div class='button spacer-top'>
+        <button type='button' disabled id='saveButton'>Save</button>
+        <button type='button' disabled id='deleteButton'>Delete</button>
+    </div>
+</form>
+{{ end }}

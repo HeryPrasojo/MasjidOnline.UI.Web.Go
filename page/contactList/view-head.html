@@ -1,0 +1,12 @@
+{{ define "css" }}
+<link rel="stylesheet" href="//{{ .Environment.StaticHost }}/css/form.css" />
+<link rel="stylesheet" href="//{{ .Environment.StaticHost }}/css/contactList/view.css" />
+{{ end }}
+
+{{ define "js" }}
+<script src='//cdn.jsdelivr.net/npm/@microsoft/signalr@10.0.11/dist/browser/signalr.min.js' defer></script>
+<script src='//{{ .Environment.StaticHost }}/js/hub.js' defer></script>
+<script src='//{{ .Environment.StaticHost }}/js/navigation.js' defer></script>
+<script src='//{{ .Environment.StaticHost }}/js/form.js' defer></script>
+<script src='//{{ .Environment.StaticHost }}/js/contactList/view.js' defer></script>
+{{ end }}
