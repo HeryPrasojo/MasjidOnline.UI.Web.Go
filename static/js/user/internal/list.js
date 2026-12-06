@@ -86,7 +86,7 @@
                 Page: pageNumber,
             };
 
-            const json = await moHub.receiveUserInternalList(body);
+            const json = await moHub.sendUserInternalList(body);
 
             if (json.ResultCode)
             {

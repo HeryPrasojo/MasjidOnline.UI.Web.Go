@@ -71,7 +71,7 @@
                 Id: internalUserId,
             };
 
-            const json = await moHub.receiveUserInternalView(body);
+            const json = await moHub.sendUserInternalView(body);
 
             if (json.ResultCode)
             {

@@ -78,7 +78,7 @@ const moHub = {};
     });
 
 
-    moHub.receiveContactList = async (request) =>
+    moHub.sendContactList = async (request) =>
     {
         return invoke("ContactListTable", request);
     }
@@ -135,7 +135,7 @@ const moHub = {};
         return invoke("UserInternalCancel", request);
     }
 
-    moHub.receiveUserInternalList = (request) =>
+    moHub.sendUserInternalList = (request) =>
     {
         return invoke("UserInternalTable", request);
     }
@@ -145,13 +145,13 @@ const moHub = {};
         return invoke("UserInternalReject", request);
     }
 
-    moHub.receiveUserInternalView = (request) =>
+    moHub.sendUserInternalView = (request) =>
     {
         return invoke("UserInternalView", request);
     }
 
 
-    moHub.receiveUserInternalPermissionView = (request) =>
+    moHub.sendUserInternalPermissionView = (request) =>
     {
         return invoke("UserInternalPermissionView", request);
     }

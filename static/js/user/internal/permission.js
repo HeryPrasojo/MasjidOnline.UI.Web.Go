@@ -47,7 +47,7 @@
                 UserId: internalUserId,
             };
 
-            const json = await moHub.receiveUserInternalPermissionView(body);
+            const json = await moHub.sendUserInternalPermissionView(body);
 
             if (json.ResultCode) return showError(json.ResultMessage);
 

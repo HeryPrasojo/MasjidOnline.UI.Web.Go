@@ -25,7 +25,7 @@
                 Page: 1,
             };
 
-            const json = await moHub.receiveContactList(body);
+            const json = await moHub.sendContactList(body);
 
             if (json.ResultCode)
             {
