@@ -50,7 +50,7 @@
                 Id: pageId,
             };
 
-            const json = await moHub.sendContactListView(body);
+            const json = await moHub.sendContactListContactListView(body);
 
             if (json.ResultCode)
             {
@@ -93,16 +93,15 @@
         async function savePage()
         {
             saveButtonElement.disabled = true;
-            approveButton.disabled = true;
-            rejectButton.disabled = true;
+            deleteButtonElement.disabled = true;
 
-            approveMessageElement.textContent = '\u00A0\u00A0\u00A0\u00A0';
+            buttonMessageElement.buttonMessageElement = '\u00A0\u00A0\u00A0\u00A0';
 
-            approveButton.classList.toggle("loading");
+            saveButtonElement.classList.toggle("loading");
 
             try
             {
-                const json = await moHub.sendUserInternalApprove({
+                const json = await moHub.sendContactListContactListSave({
                     Description: descriptionInputElement.value,
                     Id: internalUserId,
                 });
@@ -130,7 +129,7 @@
                 },
                 onYes: async () =>
                 {
-                    const json = await moHub.sendContactListDelete({
+                    const json = await moHub.sendContactListContactListDelete({
                         Id: pageId,
                     });
 

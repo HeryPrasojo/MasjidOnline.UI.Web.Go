@@ -33,7 +33,7 @@
 
             try
             {
-                const json = await moHub.sendContactListAdd({
+                const json = await moHub.sendContactListContactListTableAdd({
                     Name: nameElement.value,
                     Contact: contactElement.value,
                 });

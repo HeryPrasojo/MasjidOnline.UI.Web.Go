@@ -78,24 +78,24 @@ const moHub = {};
     });
 
 
-    moHub.sendContactList = async (request) =>
+    moHub.sendContactListContactListTable = async (request) =>
     {
-        return invoke("ContactListTable", request);
+        return invoke("ContactListContactListTable", request);
     }
 
-    moHub.sendContactListAdd = async (request) =>
+    moHub.sendContactListContactListAdd = async (request) =>
     {
-        return invoke("ContactListAdd", request);
+        return invoke("ContactListContactListAdd", request);
     }
 
-    moHub.sendContactListDelete = async (request) =>
+    moHub.sendContactListContactListDelete = async (request) =>
     {
-        return invoke("ContactListDelete", request);
+        return invoke("ContactListContactListDelete", request);
     }
 
-    moHub.sendContactListView = async (request) =>
+    moHub.sendContactListContactListView = async (request) =>
     {
-        return invoke("ContactListView", request);
+        return invoke("ContactListContactListView", request);
     }
 
 
