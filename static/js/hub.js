@@ -94,6 +94,11 @@ const moHub = {};
         return invoke("ContactListContactListDelete", request);
     }
 
+    moHub.sendContactListContactListSave = async (request) =>
+    {
+        return invoke("ContactListContactListSave", request);
+    }
+
     moHub.sendContactListContactListView = async (request) =>
     {
         return invoke("ContactListContactListView", request);

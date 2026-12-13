@@ -34,9 +34,13 @@
         idElement.textContent = pageId;
 
 
+        nameElement.addEventListener('input', enableSaveButton);
+
         saveButtonElement.addEventListener('click', savePage);
         deleteButtonElement.addEventListener('click', deletePage);
 
+
+        var pageData;
 
         if (moHub.isStarted)
             receivePageView();
@@ -64,6 +68,7 @@
 
             const data = json.Data;
 
+            nameElement.setAttribute('placeholder', moLocale.get(['Name']));
             nameElement.value = data.Name;
 
             for (const email of data.Emails)
@@ -81,12 +86,12 @@
                 emailsHolderElement.appendChild(emailElement);
             }
 
+            pageData = data;
 
             pageMessageElement.textContent = '\u00A0\u00A0\u00A0\u00A0';
             pageMessageElement.style.color = messageColor;
             pageMessageElement.classList.toggle("loading");
 
-            saveButtonElement.removeAttribute('disabled');
             deleteButtonElement.removeAttribute('disabled');
         }
 
@@ -102,15 +107,15 @@
             try
             {
                 const json = await moHub.sendContactListContactListSave({
-                    Description: descriptionInputElement.value,
-                    Id: internalUserId,
+                    Name: nameElement.value.trim(),
+                    Id: pageId,
                 });
 
                 if (json.ResultCode) return showError(json.ResultMessage);
 
-                approveMessageElement.style.color = messageColor;
-                approveMessageElement.textContent = 'Success. Reloading ...';
-                approveMessageElement.classList.toggle("loading");
+                buttonMessageElement.style.color = messageColor;
+                buttonMessageElement.textContent = 'Success. Reloading ...';
+                buttonMessageElement.classList.toggle("loading");
 
                 location.reload();
             }
@@ -214,6 +219,30 @@
             catch (e)
             {
                 showCancelRejectError(e.message);
+            }
+        }
+
+        function enableSaveButton()
+        {
+            if (enableSaveButton2())
+            {
+                if (saveButtonElement.disabled)
+                    saveButtonElement.disabled = false;
+            }
+            else
+            {
+                if (!saveButtonElement.disabled)
+                    saveButtonElement.disabled = true;
+            }
+
+            function enableSaveButton2()
+            {
+                const name = nameElement.value.trim();
+
+                if ((name == '') || (name == pageData.Name))
+                    return false;
+
+                return true;
             }
         }
 
