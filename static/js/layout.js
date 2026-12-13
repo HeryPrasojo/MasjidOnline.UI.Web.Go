@@ -35,7 +35,7 @@ const moLayout = {
 	{
 		const hubStateElement = mo.getElementById('hubState');
 
-		if (moHub.isStarted) onHubConnected();
+		if ((typeof moHub != 'undefined') && moHub.isStarted) onHubConnected();
 		else document.addEventListener('hub.started', onHubConnected);
 
 		document.addEventListener('hub.reconnected', onHubConnected);

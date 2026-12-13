@@ -30,6 +30,7 @@ const moHub = {};
 
 
     const sessionId = moStorage.getSession();
+    if (!sessionId) return;
 
     const connection = new signalR.HubConnectionBuilder()
         .configureLogging(signalR.LogLevel.Warning)
@@ -178,7 +179,7 @@ const moHub = {};
     }
 
 
-    startConnection();
+    await startConnection();
 
 
     // TODO move to captcha.js
