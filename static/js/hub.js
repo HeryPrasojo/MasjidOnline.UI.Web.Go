@@ -38,10 +38,10 @@ const moHub = {};
             {
                 nextRetryDelayInMilliseconds: (retryContext) =>
                 {
-                    return retryContext.previousRetryCount < 16 ? (retryContext.previousRetryCount * 1000) : 16000;
+                    return (retryContext.previousRetryCount) < 16 ? (retryContext.previousRetryCount * 1000) : 16000;
                 }
             })
-        .withServerTimeout(32000)
+        .withServerTimeout(64000)
         .withUrl(
             mo.hubUri,
             {

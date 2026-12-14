@@ -56,7 +56,7 @@
 
             if (json.ResultCode)
             {
-                pageMessageElement.classList.toggle("loading");
+                pageMessageElement.classList.remove("loading");
 
                 return showPageError(json.ResultMessage);
             }

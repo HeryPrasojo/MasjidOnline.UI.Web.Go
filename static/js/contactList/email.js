@@ -1,15 +1,10 @@
 (() =>
 {
     const params = new URLSearchParams(window.location.search);
-    const emailId = parseInt(params.get('i'), 10);
-    const contactListId = parseInt(params.get('cli'), 10);
-    const isExisting = Number.isInteger(emailId);
 
-    if (!isExisting && !Number.isInteger(contactListId))
-    {
-        location.href = '/contactList';
-        return;
-    }
+    const pageId = parseInt(params.get('i'), 10);
+
+    const contactListId = parseInt(params.get('cli'), 10);
 
     if (document.readyState == 'loading')
         document.addEventListener('DOMContentLoaded', initialize);
@@ -20,46 +15,33 @@
 
     function initialize()
     {
-        const form = mo.getElementById('emailForm');
         const pageMessage = mo.getElementById('pageMessage');
-        const idField = mo.getElementById('idField');
+        const pageForm = mo.getElementById('pageForm');
         const emailInput = mo.getElementById('emailInput');
         const buttonMessage = mo.getElementById('buttonMessage');
         const saveButton = mo.getElementById('saveButton');
         const deleteButton = mo.getElementById('deleteButton');
 
-        if (!form || form.dataset.initialized == 'true') return;
-        form.dataset.initialized = 'true';
-
         const messageColor = pageMessage.style.color;
-        let originalEmail = '';
 
-        idField.textContent = isExisting ? emailId : 'New';
-        pageMessage.textContent = '\u00A0';
-        pageMessage.classList.remove('loading');
-
-        emailInput.addEventListener('input', updateSaveButton);
-        saveButton.addEventListener('click', saveEmail);
+        emailInput.addEventListener('input', enableSaveButton);
+        saveButton.addEventListener('click', savePage);
         deleteButton.addEventListener('click', deleteEmail);
-        saveButton.disabled = !isExisting ? false : true;
 
-        if (isExisting)
-        {
-            deleteButton.classList.remove('display-none');
+        var pageData;
 
-            if (moHub.isStarted)
-                loadEmail();
-            else
-                document.addEventListener('hub.started', loadEmail);
-        }
+        if (moHub.isStarted)
+            loadPageData();
+        else
+            document.addEventListener('hub.started', loadPageData);
 
-        async function loadEmail()
+        async function loadPageData()
         {
             pageMessage.textContent = 'Loading ...';
             pageMessage.classList.add('loading');
 
             const json = await moHub.sendContactListEmailView({
-                Id: emailId,
+                Id: pageId,
                 ContactListId: contactListId,
             });
 
@@ -68,61 +50,78 @@
                 pageMessage.classList.remove('loading');
                 pageMessage.textContent = json.ResultMessage;
                 pageMessage.style.color = 'red';
+
                 return;
             }
 
             const data = json.Data;
-            originalEmail = data.Email || '';
-            emailInput.value = originalEmail;
-            idField.textContent = data.Id ?? emailId;
+
+            emailInput.value = data.Email;
+
+            pageData = data;
+
             pageMessage.textContent = '\u00A0';
+            pageMessage.style.color = messageColor;
             pageMessage.classList.remove('loading');
+
+            deleteButton.disabled = false;
         }
 
-        function updateSaveButton()
+        function enableSaveButton()
         {
-            saveButton.disabled = !form.reportValidity() ||
-                (isExisting && emailInput.value.trim() == originalEmail);
-        }
-
-        async function saveEmail()
-        {
-            if (!form.reportValidity()) return;
-
-            saveButton.disabled = true;
-            deleteButton.disabled = true;
-            saveButton.classList.add('loading');
-            buttonMessage.textContent = '\u00A0';
-
-            const body = {
-                Email: emailInput.value.trim(),
-            };
-
-            let json;
-            if (isExisting)
+            if (enableSaveButton2())
             {
-                body.Id = emailId;
-                body.ContactListId = contactListId;
-                json = await moHub.sendContactListEmailSave(body);
+                if (saveButton.disabled)
+                    saveButton.disabled = false;
             }
             else
             {
-                body.ContactListId = contactListId;
-                json = await moHub.sendContactListEmailAdd(body);
+                if (!saveButton.disabled)
+                    saveButton.disabled = true;
             }
+
+            function enableSaveButton2()
+            {
+                const email = emailInput.value.trim();
+
+                if (email == pageData.Email)
+                    return false;
+
+                return true;
+            }
+        }
+
+        async function savePage()
+        {
+            if (!pageForm.reportValidity()) return;
+
+            saveButton.disabled = true;
+            deleteButton.disabled = true;
+
+            saveButton.classList.add('loading');
+
+            buttonMessage.textContent = '\u00A0';
+
+
+            const body = {
+                Email: emailInput.value.trim(),
+                Id: pageId,
+                ContactListId: contactListId,
+            };
+
+            const json = await moHub.sendContactListEmailSave(body);
 
             if (json.ResultCode)
             {
-                saveButton.classList.remove('loading');
-                saveButton.disabled = false;
-                deleteButton.disabled = false;
-                buttonMessage.textContent = json.ResultMessage;
-                buttonMessage.style.color = 'red';
+                showButtonError(json.ResultMessage);
+
                 return;
             }
 
             buttonMessage.style.color = messageColor;
             buttonMessage.textContent = 'Success. Redirecting ...';
+            buttonMessage.classList.add("loading");
+
             location.href = '/contactList/view?i=' + contactListId;
         }
 
@@ -152,6 +151,19 @@
                     location.href = '/contactList/view?i=' + contactListId;
                 }
             });
+        }
+
+        function showButtonError(e)
+        {
+            saveButton.classList.remove('loading');
+            deleteButton.classList.remove('loading');
+
+            enableSaveButton();
+
+            deleteButton.disabled = false;
+
+            buttonMessage.textContent = e;
+            buttonMessage.style.color = 'red';
         }
     }
 })();
