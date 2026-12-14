@@ -1,0 +1,11 @@
+{{ define "css" }}
+<link rel="stylesheet" href="//{{ .Environment.StaticHost }}/css/form.css" />
+<link rel="stylesheet" href="//{{ .Environment.StaticHost }}/css/contactList/email.css" />
+{{ end }}
+
+{{ define "js" }}
+<script src='//{{ .Environment.StaticHost }}/js/navigation.js' defer></script>
+<script src='//{{ .Environment.StaticHost }}/js/form.js' defer></script>
+<script src='//{{ .Environment.StaticHost }}/js/dialog.js' defer></script>
+<script src='//{{ .Environment.StaticHost }}/js/contactList/email.js' defer></script>
+{{ end }}

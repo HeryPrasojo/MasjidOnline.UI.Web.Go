@@ -44,6 +44,18 @@ func buildEndpoints() {
 			UseNavigation: true,
 		},
 
+		"/contactList/email": {
+			Path:          "/contactList/email",
+			Title:         "Contact Email",
+			UseNavigation: true,
+		},
+
+		"/contactList/email/add": {
+			Path:          "/contactList/email/add",
+			Title:         "Add Contact Email",
+			UseNavigation: true,
+		},
+
 		"/contactList/add": {
 			Title:         "Add Contact",
 			UseNavigation: true,

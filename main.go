@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html/template"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 
@@ -44,6 +45,7 @@ type TemplateData struct {
 	Lang        string
 	Orientation Orientation
 	Permission  *Permission
+	Query       url.Values
 	User        *User
 	Title       string
 }
@@ -266,6 +268,7 @@ func handleHttp(w http.ResponseWriter, r *http.Request) {
 		Lang:        langSwaps[locale],
 		Orientation: orientation,
 		Permission:  &permission,
+		Query:       r.URL.Query(),
 		User: &User{
 			Name: personName,
 			Type: userType,

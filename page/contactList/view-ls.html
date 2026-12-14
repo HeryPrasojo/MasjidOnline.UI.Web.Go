@@ -6,8 +6,8 @@
         <div class='label'>
             <div class='label'>{{ .T "Id" }}</div>
         </div>
-        <div class='value' id='idField'>
-            <span class='loading'>{{ .T "Loading..." }}</span>
+        <div class='value'>
+            <span>{{ .Query.Get "i" }}</span>
         </div>
     </div>
     <div class='field spacer-top'>
@@ -22,9 +22,12 @@
             <ul id='emailsHolder' class='list'>
                 <li class='loading'>{{ .T "Loading..." }}</li>
                 <li class='email template'>
-                    <a class='email' href='/contactList/view/email?i='></a>
+                    <a class='email' href='/contactList/email?i='></a>
                 </li>
             </ul>
+            <div class='spacer-top'>
+                <a href='/contactList/email/add?cli={{ .Query.Get "i" }}'>{{ .T "Add Email" }}</a>
+            </div>
         </div>
     </div>
     <div class='message spacer-top'>

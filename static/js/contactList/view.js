@@ -19,7 +19,6 @@
     async function layout()
     {
         const pageMessageElement = mo.getElementById('pageMessage');
-        const idElement = mo.getElementById('idField');
         const nameElement = mo.getElementById('nameInput');
         const emailsHolderElement = mo.getElementById('emailsHolder');
         const buttonMessageElement = mo.getElementById('buttonMessage');
@@ -30,8 +29,6 @@
         const emailTemplate = emailsHolderElement.querySelector('.email.template');
 
         const messageColor = pageMessageElement.style.color;
-
-        idElement.textContent = pageId;
 
 
         nameElement.addEventListener('input', enableSaveButton);
@@ -81,7 +78,7 @@
                 const linkElement = emailElement.querySelector('a');
 
                 textElement.textContent = email.Email;
-                linkElement.setAttribute('href', linkElement.getAttribute('href') + email.Id + '&cli=' + email.ContactListId);
+                linkElement.setAttribute('href', linkElement.getAttribute('href') + email.Id + '&cli=' + pageId);
 
                 emailsHolderElement.appendChild(emailElement);
             }
