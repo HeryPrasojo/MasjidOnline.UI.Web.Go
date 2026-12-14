@@ -19,6 +19,7 @@
     async function layout()
     {
         const pageMessageElement = mo.getElementById('pageMessage');
+        const pageFormElement = mo.getElementById('pageForm');
         const nameElement = mo.getElementById('nameInput');
         const emailsHolderElement = mo.getElementById('emailsHolder');
         const buttonMessageElement = mo.getElementById('buttonMessage');
@@ -94,6 +95,8 @@
 
         async function savePage()
         {
+            if (!pageFormElement.reportValidity()) return;
+
             saveButtonElement.disabled = true;
             deleteButtonElement.disabled = true;
 
@@ -146,79 +149,6 @@
             });
         }
 
-        async function cancel2()
-        {
-            if (!cancelRejectForm.reportValidity()) return;
-
-            cancel2Button.disabled = true;
-
-            cancelRejectMessageElement.textContent = '\u00A0\u00A0\u00A0\u00A0';
-
-            cancel2Button.classList.toggle("loading");
-
-            try
-            {
-                const json = await moHub.sendUserInternalCancel({
-                    Description: descriptionInputElement.value,
-                    Id: internalUserId,
-                });
-
-                if (json.ResultCode) return showCancelRejectError(json.ResultMessage);
-
-                cancelRejectMessageElement.style.color = messageColor;
-                cancelRejectMessageElement.textContent = 'Success. Reloading ...';
-                cancelRejectMessageElement.classList.toggle("loading");
-
-                location.reload();
-            }
-            catch (e)
-            {
-                showCancelRejectError(e.message);
-            }
-        }
-
-        function reject()
-        {
-            cancel2Button.classList.add('display-none');
-
-            reject2Button.classList.remove('display-none');
-
-            cancelRejectDialog.showModal();
-        }
-
-        async function reject2()
-        {
-            if (!cancelRejectForm.reportValidity()) return;
-
-            cancelButton.disabled = true;
-            approveButton.disabled = true;
-            rejectButton.disabled = true;
-
-            cancelRejectMessageElement.textContent = '\u00A0\u00A0\u00A0\u00A0';
-
-            rejectButton.classList.toggle("loading");
-
-            try
-            {
-                const json = await moHub.sendUserInternalReject({
-                    Description: descriptionInputElement.value,
-                    Id: internalUserId,
-                });
-
-                if (json.ResultCode) return showCancelRejectError(json.ResultMessage);
-
-                cancelRejectMessageElement.style.color = messageColor;
-                cancelRejectMessageElement.textContent = 'Success. Reloading ...';
-                cancelRejectMessageElement.classList.toggle("loading");
-
-                location.reload();
-            }
-            catch (e)
-            {
-                showCancelRejectError(e.message);
-            }
-        }
-
         function enableSaveButton()
         {
             if (enableSaveButton2())
@@ -236,7 +166,7 @@
             {
                 const name = nameElement.value.trim();
 
-                if ((name == '') || (name == pageData.Name))
+                if (name == pageData.Name)
                     return false;
 
                 return true;

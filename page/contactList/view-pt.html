@@ -1,13 +1,13 @@
 {{ define "content-pt" }}
 <h1>Contact List View</h1>
 <div id='pageMessage' class='spacer-top loading'>{{ .T "Loading..." }}</div>
-<form id='addForm' class='form spacer-top'>
+<form id='pageForm' class='form spacer-top'>
     <div class='field'>
         <div class='label'>
             <div class='label'>{{ .T "Id" }}</div>
         </div>
-        <div class='value' id='idField'>
-            <span class='loading'>{{ .T "Loading..." }}</span>
+        <div class='value'>
+            <span>{{ .Query.Get "i" }}</span>
         </div>
     </div>
     <div class='field spacer-top'>
@@ -19,15 +19,15 @@
     <div class='field spacer-top'>
         <div class='label'>{{ .T "Emails" }}</div>
         <div class='value'>
-            <div class='spacer-bottom'>
-                <a id='addEmailLink' href='/contactList/email/add?cli='>{{ .T "Add Email" }}</a>
-            </div>
             <ul id='emailsHolder' class='list'>
                 <li class='loading'>{{ .T "Loading..." }}</li>
                 <li class='email template'>
                     <a class='email' href='/contactList/email?i='></a>
                 </li>
             </ul>
+            <div class='spacer-top'>
+                <a href='/contactList/email/add?cli={{ .Query.Get "i" }}'>{{ .T "Add Email" }}</a>
+            </div>
         </div>
     </div>
     <div class='message spacer-top'>
