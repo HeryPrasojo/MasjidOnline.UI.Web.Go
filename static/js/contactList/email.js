@@ -26,7 +26,7 @@
 
         emailInput.addEventListener('input', enableSaveButton);
         saveButton.addEventListener('click', savePage);
-        deleteButton.addEventListener('click', deleteEmail);
+        deleteButton.addEventListener('click', deletePage);
 
         var pageData;
 
@@ -106,7 +106,6 @@
             const body = {
                 Email: emailInput.value.trim(),
                 Id: pageId,
-                ContactListId: contactListId,
             };
 
             const json = await moHub.sendContactListEmailSave(body);
@@ -125,7 +124,7 @@
             location.href = '/contactList/view?i=' + contactListId;
         }
 
-        function deleteEmail()
+        function deletePage()
         {
             moDialog.show({
                 type: 'confirmation',
@@ -135,18 +134,19 @@
                     deleteButton.disabled = true;
 
                     const json = await moHub.sendContactListEmailDelete({
-                        Id: emailId,
-                        ContactListId: contactListId,
+                        Id: pageId,
                     });
 
                     if (json.ResultCode)
                     {
-                        saveButton.disabled = false;
-                        deleteButton.disabled = false;
-                        buttonMessage.textContent = json.ResultMessage;
-                        buttonMessage.style.color = 'red';
+                        showButtonError(json.ResultMessage);
+
                         return;
                     }
+
+                    buttonMessage.style.color = messageColor;
+                    buttonMessage.textContent = 'Success. Redirecting ...';
+                    buttonMessage.classList.add("loading");
 
                     location.href = '/contactList/view?i=' + contactListId;
                 }
