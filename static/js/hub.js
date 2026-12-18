@@ -124,6 +124,11 @@ const moHub = {};
         return invoke("ContactListEmailDelete", request);
     }
 
+    moHub.sendChatTable = async (request) =>
+    {
+        return invoke("ChatTable", request);
+    }
+
 
     moHub.sendDonationDonationApproveFail = async (request) =>
     {

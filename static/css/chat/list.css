@@ -1,0 +1,39 @@
+#chatList
+{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20em), 1fr));
+    gap: 1em;
+    list-style: none;
+    margin: 1em 0;
+    padding: 0;
+}
+
+.chatItem
+{
+    border: 1px solid currentColor;
+    border-radius: 0.35em;
+    padding: 1em;
+}
+
+.chatItem.template
+{
+    display: none;
+}
+
+.chatField
+{
+    display: grid;
+    grid-template-columns: minmax(7em, 0.6fr) 1fr;
+    gap: 0.5em;
+    padding-block: 0.25em;
+}
+
+.chatLabel
+{
+    font-weight: 600;
+}
+
+.chatValue
+{
+    overflow-wrap: anywhere;
+}

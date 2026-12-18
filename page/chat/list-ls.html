@@ -1,0 +1,28 @@
+{{ define "content-ls" }}
+<h1>{{ .T .Title }}</h1>
+<ul id='chatList'>
+    <li class='chatItem template'>
+        <div class='chatField'>
+            <span class='chatLabel chatId'>{{ .T "Id" }}</span>
+            <span class='chatValue'></span>
+        </div>
+        <div class='chatField'>
+            <span class='chatLabel chatType'>{{ .T "Type" }}</span>
+            <span class='chatValue'></span>
+        </div>
+        <div class='chatField'>
+            <span class='chatLabel chatName'>{{ .T "Name" }}</span>
+            <span class='chatValue'></span>
+        </div>
+        <div class='chatField'>
+            <span class='chatLabel chatLastUpdate'>{{ .T "Last Update" }}</span>
+            <span class='chatValue'></span>
+        </div>
+        <div class='chatField'>
+            <span class='chatLabel chatNewFlag'>{{ .T "New Status" }}</span>
+            <span class='chatValue'></span>
+        </div>
+    </li>
+</ul>
+<div id='pageMessage' class='loading'>{{ .T "Loading..." }}</div>
+{{ end }}

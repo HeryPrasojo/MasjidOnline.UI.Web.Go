@@ -9,6 +9,11 @@
 				<a href='/about'>{{ .T "About" }}</a>
 			</li>
 			{{ if ne .User.Type 1 }}
+			<li class='navLandscapeItem' id='navLandscapeChat'>
+				<a href='/chat'>{{ .T "Chat" }}</a>
+			</li>
+			{{ end }}
+			{{ if ne .User.Type 1 }}
 			<li class='navLandscapeItem' id='navLandscapeContact'>
 				<div>
 					<a href='/contactList'>{{ .T "Contact List" }}</a>

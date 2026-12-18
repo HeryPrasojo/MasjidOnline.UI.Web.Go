@@ -32,6 +32,15 @@ func buildEndpoints() {
 			UseNavigation: true,
 		},
 
+		"/chat": {
+			AuthorizeFunction: func(userType UserType, permission *Permission) bool {
+				return userType != 1
+			},
+			Path:          "/chat/list",
+			Title:         "Chat",
+			UseNavigation: true,
+		},
+
 		"/contactList": {
 			Path:          "/contactList/list",
 			Title:         "Contact List",

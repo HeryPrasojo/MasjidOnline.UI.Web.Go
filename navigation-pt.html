@@ -18,6 +18,9 @@
                 <button type='button' id='navPortraitTheRestButton'>dd</button>
                 <ul class='display-none' id='navPortraitTheRest'>
                     {{ if ne .User.Type 1 }}
+                    <li class='navPortraitTheRestItem' id='navPortraitChat'>
+                        <a href='/chat'>{{ .T "Chat" }}</a>
+                    </li>
                     <li class='navPortraitTheRestItem'>
                         <div class='navPortraitTheRestSubItemParent'>
                             <div class='navPortraitTheRestSubItemParentText'>
