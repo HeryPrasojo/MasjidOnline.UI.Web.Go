@@ -45,14 +45,24 @@
                 return;
             }
 
+            // 256 bits (32 bytes)
             const passphrase = e2ePassphraseInput.value;
 
             const currentUserId = String(ownUserId || 'self');
             const peerUserId = String(otherUserId);
             const ids = [currentUserId, peerUserId].sort();
+
+            // 256 bits (32 bytes)
             const conversationId = ids.join(':');
             const role = ids[0] === currentUserId ? 'a' : 'b';
-            ratchet = await moDoubleRatchet.create(passphrase, conversationId, role);
+
+            // 128 bit (16 bytes)
+            const senderId = ownUserId;
+
+            // 128 bit (16 bytes)
+            const receiverId = otherUserId;
+
+            ratchet = await moDoubleRatchet.create(passphrase, conversationId, senderId, receiverId);
         }
 
         async function sendText()
