@@ -72,8 +72,9 @@ const moHub = {};
     {
         moCookie.removePermission();
         moCookie.removePersonName();
-        moCookie.removeUserId();
         moCookie.removeUserType();
+
+        moStorage.removeUserId();
 
         location.href = '/';
     });
