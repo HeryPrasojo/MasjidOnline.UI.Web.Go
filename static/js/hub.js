@@ -52,7 +52,7 @@ const moHub = {};
 
     connection.onclose(() =>
     {
-        console.log('onclose, state: ' + connection.state);
+        console.log('onclose, state:', connection.state);
     });
 
     const onHubReconnectingEvent = new Event("hub.reconnecting");
@@ -80,7 +80,7 @@ const moHub = {};
 
     connection.on('testSendText', (arg) =>
     {
-        console.log(arg);
+        console.log('testSendText, arg:', arg);
         const event = new CustomEvent("hub.testSendText", { detail: arg });
         document.dispatchEvent(event);
 
@@ -268,7 +268,7 @@ const moHub = {};
 
         const result = await connection.invoke(methodName, ...requests);
 
-        console.log('invoke result: \n', result);
+        console.log('invoke result:', result);
 
         return result;
     }
@@ -293,7 +293,7 @@ const moHub = {};
         {
             if (!err.message == 'Failed to complete negotiation with the server: TypeError: Failed to fetch')
             {
-                console.log(err.name + ': ' + err.message);
+                console.log(err.name + ':', err.message);
             }
 
             setTimeout(startConnection, (mo.environment == 'L') ? 512000 : 4000);

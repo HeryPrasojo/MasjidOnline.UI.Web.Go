@@ -7,15 +7,21 @@
 
     document.addEventListener('moLayoutChanged', onDOMContentLoaded);
 
+    var chatList;
     document.addEventListener('hub.testSendText', (ev) =>
     {
-        console.log(ev.detail);
+        console.log('hub.testSendText callback, detail:', ev.detail);
+        const li = document.createElement('li');
+        li.innerHTML = ev.detail;
+        chatList.appendChild(li);
     });
 
     function onDOMContentLoaded()
     {
+        chatList = document.getElementById('chatList');
+
         const pageForm = document.getElementById('testForm');
-        const chatList = document.getElementById('chatList');
+        const textInput = document.getElementById('textInput');
         const getUserListButton = document.getElementById('getUserListButton');
         const sendTextButton = document.getElementById('sendTextButton');
 
@@ -26,18 +32,20 @@
 
         async function getUserList()
         {
-            const userIds = await moHub.sendTestUserList({
-            });
-            console.log(userIds);
+            const userIds = await moHub.sendTestUserList();
+            console.log('getUserList, ids:', userIds);
             otherUserId = userIds[0];
         }
 
         async function sendText()
         {
-            const text = Math.random();
+            const text = textInput.value;
+
+
             const request = { userId: otherUserId, text: text.toString() };
-            console.log(request);
+            console.log('sendText, request:', request);
             await moHub.sendTestSendText(request);
+            textInput.value = '';
         }
     }
 
