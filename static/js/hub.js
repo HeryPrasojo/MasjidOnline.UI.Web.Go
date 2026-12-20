@@ -78,134 +78,154 @@ const moHub = {};
         location.href = '/';
     });
 
+    connection.on('testSendText', (arg) =>
+    {
+        console.log(arg);
+        const event = new CustomEvent("hub.testSendText", { detail: arg });
+        document.dispatchEvent(event);
+
+        return true;
+    });
+
 
     moHub.sendContactListContactListTable = async (request) =>
     {
-        return invoke("ContactListContactListTable", request);
+        return await invoke("ContactListContactListTable", request);
     }
 
     moHub.sendContactListContactListAdd = async (request) =>
     {
-        return invoke("ContactListContactListAdd", request);
+        return await invoke("ContactListContactListAdd", request);
     }
 
     moHub.sendContactListContactListDelete = async (request) =>
     {
-        return invoke("ContactListContactListDelete", request);
+        return await invoke("ContactListContactListDelete", request);
     }
 
     moHub.sendContactListContactListSave = async (request) =>
     {
-        return invoke("ContactListContactListSave", request);
+        return await invoke("ContactListContactListSave", request);
     }
 
     moHub.sendContactListContactListView = async (request) =>
     {
-        return invoke("ContactListContactListView", request);
+        return await invoke("ContactListContactListView", request);
     }
 
     moHub.sendContactListEmailView = async (request) =>
     {
-        return invoke("ContactListEmailView", request);
+        return await invoke("ContactListEmailView", request);
     }
 
     moHub.sendContactListEmailAdd = async (request) =>
     {
-        return invoke("ContactListEmailAdd", request);
+        return await invoke("ContactListEmailAdd", request);
     }
 
     moHub.sendContactListEmailSave = async (request) =>
     {
-        return invoke("ContactListEmailSave", request);
+        return await invoke("ContactListEmailSave", request);
     }
 
     moHub.sendContactListEmailDelete = async (request) =>
     {
-        return invoke("ContactListEmailDelete", request);
+        return await invoke("ContactListEmailDelete", request);
     }
 
     moHub.sendChatTable = async (request) =>
     {
-        return invoke("ChatTable", request);
+        return await invoke("ChatTable", request);
     }
 
 
     moHub.sendDonationDonationApproveFail = async (request) =>
     {
-        return invoke("DonationDonationApproveFail", request);
+        return await invoke("DonationDonationApproveFail", request);
     }
 
     moHub.sendDonationDonationRejectFail = async (request) =>
     {
-        return invoke("DonationDonationRejectFail", request);
+        return await invoke("DonationDonationRejectFail", request);
     }
 
     moHub.sendDonationDonationRequestFail = async (request) =>
     {
-        return invoke("DonationDonationRequestFail", request);
+        return await invoke("DonationDonationRequestFail", request);
     }
 
     moHub.sendDonationDonationApproveSuccess = async (request) =>
     {
-        return invoke("DonationDonationApproveSuccess", request);
+        return await invoke("DonationDonationApproveSuccess", request);
     }
 
     moHub.sendDonationDonationRejectSuccess = async (request) =>
     {
-        return invoke("DonationDonationRejectSuccess", request);
+        return await invoke("DonationDonationRejectSuccess", request);
     }
 
     moHub.sendDonationDonationRequestSuccess = async (request) =>
     {
-        return invoke("DonationDonationRequestSuccess", request);
+        return await invoke("DonationDonationRequestSuccess", request);
     }
 
 
     moHub.sendUserInternalAdd = async (request) =>
     {
-        return invoke("UserInternalAdd", request);
+        return await invoke("UserInternalAdd", request);
     }
 
-    moHub.sendUserInternalApprove = (request) =>
+    moHub.sendUserInternalApprove = async (request) =>
     {
-        return invoke("UserInternalApprove", request);
+        return await invoke("UserInternalApprove", request);
     }
 
-    moHub.sendUserInternalCancel = (request) =>
+    moHub.sendUserInternalCancel = async (request) =>
     {
-        return invoke("UserInternalCancel", request);
+        return await invoke("UserInternalCancel", request);
     }
 
-    moHub.sendUserInternalList = (request) =>
+    moHub.sendUserInternalList = async (request) =>
     {
-        return invoke("UserInternalTable", request);
+        return await invoke("UserInternalTable", request);
     }
 
-    moHub.sendUserInternalReject = (request) =>
+    moHub.sendUserInternalReject = async (request) =>
     {
-        return invoke("UserInternalReject", request);
+        return await invoke("UserInternalReject", request);
     }
 
-    moHub.sendUserInternalView = (request) =>
+    moHub.sendUserInternalView = async (request) =>
     {
-        return invoke("UserInternalView", request);
-    }
-
-
-    moHub.sendUserInternalPermissionView = (request) =>
-    {
-        return invoke("UserInternalPermissionView", request);
-    }
-
-    moHub.sendUserInternalPermissionUpdate = (request) =>
-    {
-        return invoke("UserInternalPermissionUpdate", request);
+        return await invoke("UserInternalView", request);
     }
 
 
-    moHub.sendUserUserLogout = () =>
+    moHub.sendUserInternalPermissionView = async (request) =>
     {
-        invoke("UserUserLogout");
+        return await invoke("UserInternalPermissionView", request);
+    }
+
+    moHub.sendUserInternalPermissionUpdate = async (request) =>
+    {
+        return await invoke("UserInternalPermissionUpdate", request);
+    }
+
+
+    moHub.sendUserUserLogout = async () =>
+    {
+        await invoke("UserUserLogout");
+    }
+
+
+    moHub.sendTestUserList = async () =>
+    {
+        return await invoke('TestUserList');
+    }
+
+    moHub.sendTestSendText = async (request) =>
+    {
+        return await invoke('TestSendText', request);
     }
 
 
