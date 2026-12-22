@@ -36,7 +36,9 @@
 
         async function uploadE2eBundle()
         {
-            const response = await moX3DH.uploadBundle();
+            const publicKey = await moX3DH.getPublicKey();
+
+            const response = await moFetch.fetchApiJson('e2e/bundle/upload', { body: publicKey });
 
             if (response.ResultCode)
                 alert(response.ResultMessage || 'E2E bundle upload failed.');

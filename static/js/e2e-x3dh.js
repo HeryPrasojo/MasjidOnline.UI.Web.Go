@@ -154,25 +154,22 @@ const moX3DH = (() =>
         };
     }
 
-    async function uploadBundle()
+    async function getPublicKey()
     {
         let stored = await getStoredKeys();
 
         if (!stored)
-            await createBundle();
-
-        stored = await getStoredKeys();
-
-        if (!stored.userId)
         {
-            stored.userId = moStorage.getUserId();
-            await storeKeys(stored);
+            const bundle = await createBundle();
+
+            stored = bundle.privateKeys;
         }
 
         const sodium = await getSodium();
+
         const signedPreKeySignature = sodium.crypto_sign_detached(stored.signedPreKey.publicKey, stored.signing.privateKey);
 
-        const request = {
+        return {
             X25519PublicKey: toBase64(sodium, stored.identity.publicKey),
             Ed25519PublicKey: toBase64(sodium, stored.signing.publicKey),
             SignedPreKey: {
@@ -186,8 +183,6 @@ const moX3DH = (() =>
                 PublicKey: toBase64(sodium, preKey.keyPair.publicKey)
             }))
         };
-
-        return await moFetch.fetchApiJson('e2e/bundle/upload', { body: request });
     }
 
     async function fetchBundle(userId)
@@ -313,11 +308,8 @@ const moX3DH = (() =>
     }
 
     return {
-        createBundle,
-        fetchBundle,
-        getStoredKeys,
+        getPublicKey,
         initiateSession,
-        respondToSession,
-        uploadBundle
-    };
+        respondToSession
+    }
 })();
