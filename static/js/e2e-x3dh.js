@@ -19,15 +19,17 @@ const moX3DH = (() =>
         return await sodiumPromise;
     }
 
+    const objectStoreName = 'k';
+
     function openDatabase()
     {
         return new Promise((resolve, reject) =>
         {
-            const request = indexedDB.open('masjidonline-e2e', 1);
+            const request = indexedDB.open('moE2e', 1);
 
             request.onupgradeneeded = () =>
             {
-                request.result.createObjectStore('keys');
+                request.result.createObjectStore(objectStoreName);
             };
 
             request.onerror = () => reject(request.error);
@@ -41,7 +43,10 @@ const moX3DH = (() =>
 
         return await new Promise((resolve, reject) =>
         {
-            const request = database.transaction('keys', 'readonly').objectStore('keys').get('bundle');
+            const request = database.transaction(objectStoreName)
+                .objectStore(objectStoreName)
+                .get('bundle');
+
             request.onerror = () => reject(request.error);
             request.onsuccess = () => resolve(request.result || null);
         });
@@ -53,8 +58,11 @@ const moX3DH = (() =>
 
         await new Promise((resolve, reject) =>
         {
-            const transaction = database.transaction('keys', 'readwrite');
-            transaction.objectStore('keys').put(keys, 'bundle');
+            const transaction = database.transaction(objectStoreName, 'readwrite');
+
+            transaction.objectStore(objectStoreName)
+                .put(keys, 'bundle');
+
             transaction.oncomplete = () => resolve();
             transaction.onerror = () => reject(transaction.error);
         });
@@ -87,8 +95,11 @@ const moX3DH = (() =>
 
     async function deriveSharedSecret(sodium, dhs)
     {
-        const context = new TextEncoder().encode('MasjidOnline-X3DH-v1');
+        const context = new TextEncoder()
+            .encode('moX3dh');
+
         const input = concatBytes(context, ...dhs);
+
         return sodium.crypto_generichash(32, input);
     }
 

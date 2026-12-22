@@ -29,12 +29,10 @@
         const getUserListButton = document.getElementById('getUserListButton');
         const sendTextButton = document.getElementById('sendTextButton');
         const uploadE2eBundleButton = document.getElementById('uploadE2eBundleButton');
-        const fetchE2eBundleButton = document.getElementById('fetchE2eBundleButton');
 
         getUserListButton.addEventListener('click', getUserList);
         sendTextButton.addEventListener('click', sendText);
         uploadE2eBundleButton.addEventListener('click', uploadE2eBundle);
-        fetchE2eBundleButton.addEventListener('click', fetchE2eBundle);
 
         async function uploadE2eBundle()
         {
@@ -42,17 +40,6 @@
 
             if (response.ResultCode)
                 alert(response.ResultMessage || 'E2E bundle upload failed.');
-        }
-
-        async function fetchE2eBundle()
-        {
-            if (!otherUserId)
-            {
-                alert('Get a user from the user list first.');
-                return;
-            }
-
-            await moX3DH.fetchBundle(otherUserId);
         }
 
         async function getUserList()
