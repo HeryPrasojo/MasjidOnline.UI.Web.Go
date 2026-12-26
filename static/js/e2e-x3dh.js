@@ -113,12 +113,12 @@ const moX3DH = (() =>
 
         const oneTimePreKeys = [];
 
-        for (let i = 0; i < 10; i++)
+        for (let i = 0; i < 32; i++)
         {
             const keyPair = sodium.crypto_box_keypair();
             oneTimePreKeys.push({
                 keyPair,
-                keyId: crypto.randomUUID()
+                keyId: i,
             });
         }
 

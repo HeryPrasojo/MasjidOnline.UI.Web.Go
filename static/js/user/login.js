@@ -5,6 +5,13 @@
     else
         onDOMContentLoaded();
 
+
+    const e2eKeys = await moE2e.createKeys()
+    const e2ePublicKeys = moE2e.extractPublic(e2eKeys)
+
+    await moDb.open();
+
+
     function onDOMContentLoaded()
     {
         const loginFormElement = mo.getElementById('loginForm');
@@ -43,10 +50,22 @@
                     LocationAltitudePrecision: moGeoLocation.altitudePrecision,
                     Password: password,
                     UserAgent: navigator.userAgent,
+
+                    X25519PublicKey: e2ePublicKeys.x25519PublicKey,
+                    Ed25519PublicKey: e2ePublicKeys.ed25519PublicKey,
+                    SignedPreKeyId: e2ePublicKeys.signedPreKey.id,
+                    SignedPreKeyPublicKey: e2ePublicKeys.signedPreKey.publicKey,
+                    SignedPreKeySignature: e2ePublicKeys.signedPreKey.signature,
+                    OneTimePreKeys: e2ePublicKeys.oneTimePreKeys.map((preKey) => ({
+                        Id: preKey.id,
+                        PublicKey: preKey.publicKey
+                    }))
                 });
 
                 if (json.ResultCode) return showError(json.ResultMessage);
 
+
+                await moDb.set('e2e', 0, e2eKeys);
 
                 const data = json.Data;
 

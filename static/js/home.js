@@ -38,7 +38,7 @@
         {
             const publicKey = await moX3DH.getPublicKey();
 
-            const response = await moFetch.fetchApiJson('e2e/bundle/upload', { body: publicKey });
+            const response = await moHub.sendCryptEndToEndSetPublic(publicKey);
 
             if (response.ResultCode)
                 alert(response.ResultMessage || 'E2E bundle upload failed.');

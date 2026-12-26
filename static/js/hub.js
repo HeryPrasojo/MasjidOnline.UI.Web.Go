@@ -38,10 +38,12 @@ const moHub = {};
             {
                 nextRetryDelayInMilliseconds: (retryContext) =>
                 {
+                    if (retryContext.retryReason.message == 'None of the transports supported by the client are supported by the server.')
+
+                        console.log('nextRetryDelayInMilliseconds, retryContext: ', retryContext);
                     return (retryContext.previousRetryCount) < 16 ? (retryContext.previousRetryCount * 1000) : 16000;
                 }
             })
-        .withServerTimeout(64000)
         .withUrl(
             mo.hubUri,
             {
@@ -49,6 +51,8 @@ const moHub = {};
                 withCredentials: false,
             })
         .build();
+
+    connection.serverTimeoutInMilliseconds = 64000;
 
     connection.onclose(() =>
     {
@@ -58,26 +62,19 @@ const moHub = {};
     const onHubReconnectingEvent = new Event("hub.reconnecting");
     connection.onreconnecting(() =>
     {
+        console.log('onreconnecting, state:', connection.state);
         document.dispatchEvent(onHubReconnectingEvent);
     });
 
     const onHubReconnectedEvent = new Event("hub.reconnected");
     connection.onreconnected(() =>
     {
+        console.log('onreconnected, state:', connection.state);
         document.dispatchEvent(onHubReconnectedEvent);
     });
 
 
-    connection.on('logout', () =>
-    {
-        moCookie.removePermission();
-        moCookie.removePersonName();
-        moCookie.removeUserType();
-
-        moStorage.removeUserId();
-
-        location.href = '/';
-    });
+    connection.on('logout', logout);
 
     connection.on('testSendText', (arg) =>
     {
@@ -137,6 +134,16 @@ const moHub = {};
     moHub.sendChatTable = async (request) =>
     {
         return await invoke("ChatTable", request);
+    }
+
+    moHub.sendCryptEndToEndSetPublic = async (request) =>
+    {
+        return await invoke("CryptEndToEndSetPublic", request);
+    }
+
+    moHub.sendCryptEndToEndGetPublic = async (request) =>
+    {
+        return await invoke("CryptEndToEndGetPublic", request);
     }
 
 
@@ -276,29 +283,44 @@ const moHub = {};
 
     async function startConnection()
     {
-        try
-        {
-            await connection.start();
-
-            if (!moHub.isStarted)
+        connection.start()
+            .then(() =>
             {
-                moHub.isStarted = true;
+                if (!moHub.isStarted)
+                {
+                    moHub.isStarted = true;
 
 
-                const onHubStartedEvent = new Event("hub.started");
+                    const onHubStartedEvent = new Event("hub.started");
 
-                document.dispatchEvent(onHubStartedEvent);
-            }
-        }
-        catch (err)
-        {
-            if (!err.message == 'Failed to complete negotiation with the server: TypeError: Failed to fetch')
+                    document.dispatchEvent(onHubStartedEvent);
+                }
+            })
+            .catch((err) =>
             {
-                console.log(err.name + ':', err.message);
-            }
+                if (err = 'Failed to complete negotiation with the server: Error: Forbidden: Status code \'403\'')
+                {
+                    logout();
 
-            setTimeout(startConnection, (mo.environment == 'L') ? 512000 : 4000);
-        }
+                    return;
+                }
+
+                setTimeout(startConnection, (mo.environment == 'L') ? 8000 : 32000);
+            });
     };
+
+    async function logout()
+    {
+        moCookie.removePermission();
+        moCookie.removePersonName();
+        moCookie.removeUserType();
+
+        moStorage.removeUserId();
+
+        await moDb.deleteDb();
+
+        location.href = '/';
+    };
+
 
 })();
