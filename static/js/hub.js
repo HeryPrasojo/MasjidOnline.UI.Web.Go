@@ -131,19 +131,25 @@ const moHub = {};
         return await invoke("ContactListEmailDelete", request);
     }
 
+
     moHub.sendChatTable = async (request) =>
     {
         return await invoke("ChatTable", request);
     }
 
-    moHub.sendCryptEndToEndSetPublic = async (request) =>
-    {
-        return await invoke("CryptEndToEndSetPublic", request);
-    }
-
     moHub.sendCryptEndToEndGetPublic = async (request) =>
     {
         return await invoke("CryptEndToEndGetPublic", request);
+    }
+
+    moHub.sendTestUserList = async () =>
+    {
+        return await invoke('TestUserList');
+    }
+
+    moHub.sendTestSendText = async (request) =>
+    {
+        return await invoke('TestSendText', request);
     }
 
 
@@ -226,17 +232,6 @@ const moHub = {};
     }
 
 
-    moHub.sendTestUserList = async () =>
-    {
-        return await invoke('TestUserList');
-    }
-
-    moHub.sendTestSendText = async (request) =>
-    {
-        return await invoke('TestSendText', request);
-    }
-
-
     await startConnection();
 
 
@@ -305,7 +300,7 @@ const moHub = {};
                     return;
                 }
 
-                setTimeout(startConnection, (mo.environment == 'L') ? 8000 : 32000);
+                setTimeout(startConnection, (mo.environment == 'L') ? 1048576 : 32000);
             });
     };
 

@@ -4,53 +4,77 @@ const moE2e = (() =>
 
     importSodium();
 
-    async function createKeys()
+    async function verify(userId)
     {
-        await importSodium();
 
-        const identity = sodium.crypto_box_keypair();
-        const signing = sodium.crypto_sign_keypair();
-        const signedPreKey = sodium.crypto_box_keypair();
+        const sodium = await getSodium();
+        const identityKey = fromBase64(sodium, response.Data.IdentityEd25519PublicKey);
+        const signedPreKey = fromBase64(sodium, response.Data.SignedPreKeyPublicKey);
+        const signature = fromBase64(sodium, response.Data.SignedPreKeySignature);
 
-        const oneTimePreKeys = [];
+        if (!sodium.crypto_sign_verify_detached(signature, signedPreKey, identityKey))
+            throw new Error('Invalid signed prekey');
 
-        for (let i = 0; i < 32; i++)
+        return response;
+    }
+
+    async function initiateSession(peerId, ownId, plaintext, bundle)
+    {
+        const sodium = await getSodium();
+        const stored = await getStoredKeys();
+
+        if (!stored)
+            throw new Error('Upload an E2E key bundle before starting a session');
+
+        if (bundle.ResultCode)
+            throw new Error(bundle.ResultMessage || 'Peer key bundle unavailable');
+
+        const responderIdentity = fromBase64(sodium, bundle.Data.IdentityX25519PublicKey);
+        const signedPreKey = fromBase64(sodium, bundle.Data.SignedPreKeyPublicKey);
+        const ephemeral = sodium.crypto_box_keypair();
+        const ratchetKeyPair = sodium.crypto_box_keypair();
+
+        const dh1 = sodium.crypto_scalarmult(stored.identity.privateKey, signedPreKey);
+        const dh2 = sodium.crypto_scalarmult(ephemeral.privateKey, responderIdentity);
+        const dh3 = sodium.crypto_scalarmult(ephemeral.privateKey, signedPreKey);
+        const dhs = [dh1, dh2, dh3];
+
+        if (bundle.Data.OneTimePreKey)
         {
-            const keyPair = sodium.crypto_box_keypair();
-            oneTimePreKeys.push({
-                keyPair,
-                id: i + 1,
-            });
+            dhs.push(sodium.crypto_scalarmult(
+                ephemeral.privateKey,
+                fromBase64(sodium, bundle.Data.OneTimePreKey.PublicKey)));
         }
 
-        return {
-            identity,
-            signing,
-            signedPreKey,
-            oneTimePreKeys: oneTimePreKeys.map((preKey) => ({
-                id: preKey.id,
-                keyPair: preKey.keyPair
-            }))
-        };
-    };
+        const root = await deriveSharedSecret(sodium, dhs);
+        const ratchet = await moDoubleRatchet.createDhFromRoot(
+            root,
+            sodium,
+            String(ownId),
+            String(peerId),
+            ratchetKeyPair,
+            signedPreKey);
+        const message = await ratchet.encrypt(plaintext);
 
-    function extractPublic(keys)
+        return {
+            ratchet,
+            envelope: JSON.stringify({
+                type: 'x3dh-init',
+                senderId: String(ownId),
+                identityPublicKey: toBase64(sodium, stored.identity.publicKey),
+                ephemeralPublicKey: toBase64(sodium, ephemeral.publicKey),
+                ratchetDhPublicKey: toBase64(sodium, ratchetKeyPair.publicKey),
+                signedPreKeyId: bundle.Data.SignedPreKeyId,
+                oneTimePreKeyId: bundle.Data.OneTimePreKey?.KeyId || null,
+                message
+            })
+        };
+    }
+
+    function createSignedPreKey()
     {
-        const signedPreKeySignature = sodium.crypto_sign_detached(keys.signedPreKey.publicKey, keys.signing.privateKey);
-
-        return {
-            x25519PublicKey: toBase64(keys.identity.publicKey),
-            ed25519PublicKey: toBase64(keys.signing.publicKey),
-            signedPreKey: {
-                id: 1,
-                publicKey: toBase64(keys.signedPreKey.publicKey),
-                signature: toBase64(signedPreKeySignature)
-            },
-            oneTimePreKeys: keys.oneTimePreKeys.map((preKey) => ({
-                id: preKey.id,
-                publicKey: toBase64(preKey.keyPair.publicKey)
-            }))
-        };
+        // x25519
+        return sodium.crypto_box_keypair();
     }
 
     async function importSodium()
@@ -73,8 +97,58 @@ const moE2e = (() =>
     }
 
     return {
-        createKeys,
-        extractPublic
+        createKeys: async () =>
+        {
+            await importSodium();
+
+            // ed25519
+            const signing = sodium.crypto_sign_keypair();
+
+            const signedPreKey = createSignedPreKey();
+
+            const oneTimePreKeys = [];
+            for (let i = 0; i < 32; i++)
+            {
+                // x25519
+                const keyPair = sodium.crypto_box_keypair();
+
+                oneTimePreKeys.push({
+                    id: i + 1,
+                    privateKey: keyPair.privateKey,
+                    publicKey: keyPair.publicKey,
+                });
+            }
+
+            return {
+                // x25519
+                identity: sodium.crypto_box_keypair(),
+                signing: signing,
+                signedPreKey: {
+                    id: 1,
+                    privateKey: signedPreKey.privateKey,
+                    publicKey: signedPreKey.publicKey
+                },
+                oneTimePreKeys,
+            };
+        },
+        exportPublic: (key) =>
+        {
+            const signedPreKeySignature = sodium.crypto_sign_detached(key.signedPreKey.publicKey, key.signing.privateKey);
+
+            return {
+                identityPublicKey: toBase64(key.identity.publicKey),
+                signingPublicKey: toBase64(key.signing.publicKey),
+                signedPreKey: {
+                    id: key.signedPreKey.id,
+                    publicKey: toBase64(key.signedPreKey.publicKey),
+                    signature: toBase64(signedPreKeySignature)
+                },
+                oneTimePreKeys: key.oneTimePreKeys.map((preKey) => ({
+                    id: preKey.id,
+                    publicKey: toBase64(preKey.publicKey)
+                }))
+            };
+        }
     }
 
 })();

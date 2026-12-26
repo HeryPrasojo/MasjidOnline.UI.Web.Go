@@ -28,21 +28,9 @@
         const textInput = document.getElementById('textInput');
         const getUserListButton = document.getElementById('getUserListButton');
         const sendTextButton = document.getElementById('sendTextButton');
-        const uploadE2eBundleButton = document.getElementById('uploadE2eBundleButton');
 
         getUserListButton.addEventListener('click', getUserList);
         sendTextButton.addEventListener('click', sendText);
-        uploadE2eBundleButton.addEventListener('click', uploadE2eBundle);
-
-        async function uploadE2eBundle()
-        {
-            const publicKey = await moX3DH.getPublicKey();
-
-            const response = await moHub.sendCryptEndToEndSetPublic(publicKey);
-
-            if (response.ResultCode)
-                alert(response.ResultMessage || 'E2E bundle upload failed.');
-        }
 
         async function getUserList()
         {
@@ -55,6 +43,16 @@
                 alert('Get a user from the user list first.');
                 return;
             }
+
+
+            const response = await moFetch.fetchApiJson('e2e/bundle/fetch', {
+                body: { UserId: Number(userId) }
+            });
+
+            if (response.ResultCode)
+                return response;
+
+            moE2e;
         }
 
         async function sendText()

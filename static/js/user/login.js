@@ -7,7 +7,7 @@
 
 
     const e2eKeys = await moE2e.createKeys()
-    const e2ePublicKeys = moE2e.extractPublic(e2eKeys)
+    const e2ePublicKeys = moE2e.exportPublic(e2eKeys)
 
     await moDb.open();
 
@@ -51,8 +51,8 @@
                     Password: password,
                     UserAgent: navigator.userAgent,
 
-                    X25519PublicKey: e2ePublicKeys.x25519PublicKey,
-                    Ed25519PublicKey: e2ePublicKeys.ed25519PublicKey,
+                    IdentityPublicKey: e2ePublicKeys.identityPublicKey,
+                    SigningPublicKey: e2ePublicKeys.signingPublicKey,
                     SignedPreKeyId: e2ePublicKeys.signedPreKey.id,
                     SignedPreKeyPublicKey: e2ePublicKeys.signedPreKey.publicKey,
                     SignedPreKeySignature: e2ePublicKeys.signedPreKey.signature,
