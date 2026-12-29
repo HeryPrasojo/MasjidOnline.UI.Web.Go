@@ -69,6 +69,7 @@ const moHub = {};
     const onHubReconnectedEvent = new Event("hub.reconnected");
     connection.onreconnected(() =>
     {
+        // todo check new data available
         console.log('onreconnected, state:', connection.state);
         document.dispatchEvent(onHubReconnectedEvent);
     });
@@ -284,6 +285,9 @@ const moHub = {};
                 if (!moHub.isStarted)
                 {
                     moHub.isStarted = true;
+
+
+                    // todo check new data available
 
 
                     const onHubStartedEvent = new Event("hub.started");

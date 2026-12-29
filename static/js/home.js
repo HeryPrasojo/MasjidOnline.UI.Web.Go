@@ -34,9 +34,7 @@
 
         async function getUserList()
         {
-            const userIds = await moHub.sendTestUserList();
-
-            otherUserId = userIds[0];
+            otherUserId = await moHub.sendTestUserList();
 
             if (!otherUserId)
             {
@@ -45,7 +43,7 @@
             }
 
 
-            const response = await moFetch.fetchApiJson('e2e/bundle/fetch', {
+            const response = await moHub.fetchApiJson('e2e/bundle/fetch', {
                 body: { UserId: Number(userId) }
             });
 
