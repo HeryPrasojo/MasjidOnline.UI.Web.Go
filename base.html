@@ -36,6 +36,7 @@
 		<script src='//{{ .Environment.StaticHost }}/js/layout.js' defer></script>
 
 		{{ if ne .User.Type 1 }}
+		<script src='//{{ .Environment.StaticHost }}/js/db.js' defer></script>
 		<script src='//{{ .Environment.StaticHost }}/js/hub.js' defer></script>
 		{{ end }}
 

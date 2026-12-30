@@ -1,6 +1,13 @@
 const moDb = (() =>
 {
     const dbName = 'mo';
+
+    const e2eObjectStoreName = 'e2e';
+    const settingObjectStoreName = 'setting';
+
+    const sessionIdKey = 'sessionId';
+    const userIdKey = 'userId';
+
     let db;
 
     async function open()
@@ -11,11 +18,26 @@ const moDb = (() =>
 
             request.onupgradeneeded = () =>
             {
-                request.result.createObjectStore('e2e');
+                request.result.createObjectStore(e2eObjectStoreName);
+                request.result.createObjectStore(settingObjectStoreName);
             };
 
             request.onerror = () => reject(request.error);
             request.onsuccess = () => resolve(request.result);
+        });
+    }
+
+    async function deleteObject(objectStoreName, key)
+    {
+        await new Promise((resolve, reject) =>
+        {
+            const transaction = db.transaction(objectStoreName, 'readwrite');
+
+            transaction.objectStore(objectStoreName)
+                .delete(key);
+
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
         });
     }
 
@@ -45,6 +67,32 @@ const moDb = (() =>
             transaction.onerror = () => reject(transaction.error);
         });
     }
+    async function setE2e(key, object)
+    {
+        await set(e2eObjectStoreName, key, object);
+    }
+
+    async function getSettingSessionId()
+    {
+        return await get(settingObjectStoreName, sessionIdKey);
+    }
+    async function setSettingSessionId(object)
+    {
+        await set(settingObjectStoreName, sessionIdKey, object);
+    }
+
+    async function deleteSettingUserId()
+    {
+        await deleteObject(settingObjectStoreName, userIdKey);
+    }
+    async function getSettingUserId()
+    {
+        return await get(settingObjectStoreName, userIdKey);
+    }
+    async function setSettingUserId(object)
+    {
+        await set(settingObjectStoreName, userIdKey, object);
+    }
 
     async function deleteDb()
     {
@@ -64,6 +112,15 @@ const moDb = (() =>
         get,
         open,
         set,
+
+        setE2e,
+
+        getSettingSessionId,
+        setSettingSessionId,
+
+        deleteSettingUserId,
+        getSettingUserId,
+        setSettingUserId
     };
 
 })();

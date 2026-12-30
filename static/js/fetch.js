@@ -2,7 +2,7 @@ const moFetch = {};
 
 (() =>
 {
-	const sessionIdHeaderName = 'Mo-Sess';
+	const sessionHeaderName = 'Mo-Sess';
 
 	moFetch.fetch = async (url, options) =>
 	{
@@ -41,11 +41,11 @@ const moFetch = {};
 
 		if (url != 'session/create')
 		{
-			const sessionId = await getSession();
+			const session = await getSession();
 
-			if (!sessionId) return;
+			if (!session) return;
 
-			options.headers.append(sessionIdHeaderName, sessionId);
+			options.headers.append(sessionHeaderName, session);
 		}
 
 
@@ -197,9 +197,9 @@ const moFetch = {};
 
 	async function getSession()
 	{
-		let sessionId = moStorage.getSession();
+		let session = moStorage.getSession();
 
-		if (!sessionId)
+		if (!session)
 		{
 			const json = await moFetch.fetchApiJson(
 				'session/create',
@@ -213,12 +213,12 @@ const moFetch = {};
 
 			if (json.ResultCode) return;
 
-			sessionId = json.Data;
+			session = json.Data;
 
-			moStorage.setSession(sessionId);
+			moStorage.setSession(session);
 		}
 
-		return sessionId;
+		return session;
 	};
 
 })();

@@ -85,7 +85,7 @@
 
             if (relatedGroupElement)
             {
-                if (moStorage.getUserId() == data.UserId) relatedGroupElement.classList.add('display-none');
+                if (moDb.getSettingUserId() == data.UserId) relatedGroupElement.classList.add('display-none');
                 else if (data.Status == 4) relatedGroupElement.classList.remove('display-none');
                 else relatedGroupElement.classList.add('display-none');
             }

@@ -1,4 +1,4 @@
-(() =>
+(async () =>
 {
     if (document.readyState == 'loading')
         document.addEventListener("DOMContentLoaded", onDOMContentLoaded);
@@ -7,11 +7,16 @@
 
     document.addEventListener('moLayoutChanged', onDOMContentLoaded);
 
+    let peerSessionIds;
+    let peerPublicKeys;
+
     var chatList;
     var ratchet;
     var otherUserId;
 
-    const ownUserId = moStorage.getUserId();
+    await moDb.open();
+
+    const ownUserId = await moDb.getSettingUserId();
 
     document.addEventListener('hub.testSendText', (ev) =>
     {
@@ -34,33 +39,14 @@
 
         async function getUserList()
         {
-            otherUserId = await moHub.sendTestUserList();
+            peerSessionIds = await moHub.sendTestUserList();
 
-            if (!otherUserId)
-            {
-                alert('Get a user from the user list first.');
-                return;
-            }
-
-
-            const response = await moHub.fetchApiJson('e2e/bundle/fetch', {
-                body: { UserId: Number(userId) }
-            });
-
-            if (response.ResultCode)
-                return response;
-
-            moE2e;
+            peerPublicKeys = await moHub.sendSessionSessionGetPublicKey({ SessionIds: peerSessionIds });
         }
 
         async function sendText()
         {
             const text = textInput.value;
-            if (!otherUserId)
-            {
-                alert('Get a user from the user list first.');
-                return;
-            }
 
             let envelope;
 

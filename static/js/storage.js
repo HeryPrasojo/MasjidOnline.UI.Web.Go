@@ -38,20 +38,4 @@ const moStorage = {};
         localStorage.setItem(sessionIdStorageKey, id);
     }
 
-
-    moStorage.getUserId = () =>
-    {
-        return localStorage.getItem(userIdStorageKey);
-    };
-
-    moStorage.removeUserId = () =>
-    {
-        localStorage.removeItem(userIdStorageKey);
-    };
-
-    moStorage.setUserId = (id) =>
-    {
-        localStorage.setItem(userIdStorageKey, id);
-    }
-
 })();

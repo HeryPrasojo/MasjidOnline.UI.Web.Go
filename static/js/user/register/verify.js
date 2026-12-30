@@ -126,7 +126,7 @@
                 if (json.ResultCode) return showError(json.ResultMessage);
 
 
-                await moDb.set('e2e', 0, e2eKeys);
+                await moDb.setE2e(0, e2eKeys);
 
                 const data = json.Data;
 
@@ -134,7 +134,8 @@
                 moCookie.setPersonName(data.PersonName);
                 moCookie.setUserType(data.UserType);
 
-                moStorage.setUserId(data.UserId);
+                await moDb.setSettingUserId(data.UserId);
+                await moDb.setSettingSessionId(data.SessionId);
 
                 messageElement.textContent = 'Success, redirecting...';
                 messageElement.classList.toggle("loading");

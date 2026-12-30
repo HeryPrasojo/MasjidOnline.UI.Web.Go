@@ -29,8 +29,8 @@ const moHub = {};
     }
 
 
-    const sessionId = moStorage.getSession();
-    if (!sessionId) return;
+    const session = moStorage.getSession();
+    if (!session) return;
 
     const connection = new signalR.HubConnectionBuilder()
         .configureLogging(signalR.LogLevel.Warning)
@@ -47,7 +47,7 @@ const moHub = {};
         .withUrl(
             mo.hubUri,
             {
-                accessTokenFactory: () => sessionId,
+                accessTokenFactory: () => session,
                 withCredentials: false,
             })
         .build();
@@ -185,6 +185,12 @@ const moHub = {};
     }
 
 
+    moHub.sendSessionSessionGetPublicKey = async (request) =>
+    {
+        return await invoke("SessionSessionGetPublicKey", request);
+    }
+
+
     moHub.sendUserInternalAdd = async (request) =>
     {
         return await invoke("UserInternalAdd", request);
@@ -313,8 +319,6 @@ const moHub = {};
         moCookie.removePermission();
         moCookie.removePersonName();
         moCookie.removeUserType();
-
-        moStorage.removeUserId();
 
         await moDb.deleteDb();
 
