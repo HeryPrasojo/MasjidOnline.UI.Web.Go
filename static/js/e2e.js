@@ -3,10 +3,6 @@ const moE2e = (() =>
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();
 
-    let sodium;
-
-    importSodium();
-
     function concatBytes(...arrays)
     {
         const length = arrays.reduce((total, array) => total + array.length, 0);
@@ -34,20 +30,20 @@ const moE2e = (() =>
             const material = new Uint8Array(root.length + dhSecret.length);
             material.set(root);
             material.set(dhSecret, root.length);
-            return sodium.crypto_generichash(64, material);
+            return moCrypt.hashBLAKE2b(64, material);
         };
 
         const setInitialChains = (dhSecret) =>
         {
             const derived = kdf(dhSecret);
             root = derived.slice(0, 32);
-            const sendKey = sodium.crypto_generichash(32, concatBytes(encoder.encode(role), root));
-            const receiveKey = sodium.crypto_generichash(32, concatBytes(encoder.encode(reverseRole), root));
+            const sendKey = moCrypt.hashBLAKE2b(32, concatBytes(encoder.encode(role), root));
+            const receiveKey = moCrypt.hashBLAKE2b(32, concatBytes(encoder.encode(reverseRole), root));
 
             return { sendKey, receiveKey };
         };
 
-        const dhSecret = sodium.crypto_scalarmult(myKeyPair.privateKey, dhPeerPublicKey);
+        const dhSecret = moCrypt.scalarMultipleX25519(myKeyPair.privateKey, dhPeerPublicKey);
         const initialChains = setInitialChains(dhSecret);
         const chains = {
             receiveCount: 0,
@@ -69,29 +65,24 @@ const moE2e = (() =>
 
             rotateForSend()
             {
-                myKeyPair = sodium.crypto_box_keypair();
-                const dhSecret = sodium.crypto_scalarmult(myKeyPair.privateKey, dhPeerPublicKey);
+                myKeyPair = moCrypt.generateX25519();
+                const dhSecret = moCrypt.scalarMultipleX25519(myKeyPair.privateKey, dhPeerPublicKey);
                 const derived = kdf(dhSecret);
                 root = derived.slice(0, 32);
-                chains.sendKey = sodium.crypto_generichash(32, concatBytes(encoder.encode(role), root));
+                chains.sendKey = moCrypt.hashBLAKE2b(32, concatBytes(encoder.encode(role), root));
                 chains.sendCount = 0;
             },
 
             async encrypt(plaintext)
             {
                 chains.sendKey = await advanceKey(chains.sendKey, chains.sendCount);
-                const aesKey = await crypto.subtle.importKey(
-                    'raw',
-                    chains.sendKey,
-                    'AES-GCM',
-                    false,
-                    ['encrypt']);
-                const iv = crypto.getRandomValues(new Uint8Array(12));
+                const aesKey = await moCrypt.importEncryptKey(chains.sendKey);
+                const iv = moCrypt.random(new Uint8Array(12));
                 const counter = chains.sendCount;
-                const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
+                const ciphertext = new Uint8Array(await moCrypt.encrypt(
                     {
                         name: 'AES-GCM',
-                        iv: iv,
+                        iv,
                         additionalData: encoder.encode(String(counter))
                     },
                     aesKey,
@@ -116,17 +107,17 @@ const moE2e = (() =>
 
                 if (peerChanged)
                 {
-                    const receiveDhSecret = sodium.crypto_scalarmult(myKeyPair.privateKey, peerPublicKey);
+                    const receiveDhSecret = moCrypt.scalarMultipleX25519(myKeyPair.privateKey, peerPublicKey);
                     const receiveDerived = kdf(receiveDhSecret);
                     root = receiveDerived.slice(0, 32);
-                    chains.receiveKey = sodium.crypto_generichash(32, concatBytes(encoder.encode(reverseRole), root));
+                    chains.receiveKey = moCrypt.hashBLAKE2b(32, concatBytes(encoder.encode(reverseRole), root));
                     chains.receiveCount = 0;
 
-                    myKeyPair = sodium.crypto_box_keypair();
-                    const sendDhSecret = sodium.crypto_scalarmult(myKeyPair.privateKey, peerPublicKey);
+                    myKeyPair = moCrypt.generateX25519();
+                    const sendDhSecret = moCrypt.scalarMultipleX25519(myKeyPair.privateKey, peerPublicKey);
                     const sendDerived = kdf(sendDhSecret);
                     root = sendDerived.slice(0, 32);
-                    chains.sendKey = sodium.crypto_generichash(32, concatBytes(encoder.encode(role), root));
+                    chains.sendKey = moCrypt.hashBLAKE2b(32, concatBytes(encoder.encode(role), root));
                     chains.sendCount = 0;
                     dhPeerPublicKey = peerPublicKey;
                 }
@@ -152,8 +143,8 @@ const moE2e = (() =>
                     skipped.delete(skippedKey);
                 }
 
-                const aesKey = await crypto.subtle.importKey('raw', messageKey, 'AES-GCM', false, ['decrypt']);
-                const plaintext = await crypto.subtle.decrypt(
+                const aesKey = await moCrypt.importDecryptKey(messageKey);
+                const plaintext = await moCrypt.decrypt(
                     {
                         name: 'AES-GCM',
                         iv: fromBase64(packet.iv),
@@ -174,72 +165,46 @@ const moE2e = (() =>
 
         const input = concatBytes(context, ...dhs);
 
-        return sodium.crypto_generichash(32, input);
-    }
-
-    function createSignedPreKey()
-    {
-        // x25519
-        return sodium.crypto_box_keypair();
+        return moCrypt.hashBLAKE2b(32, input);
     }
 
     async function hmac(keyBytes, value)
     {
-        const key = await crypto.subtle.importKey(
-            'raw',
-            keyBytes,
-            {
-                name: 'HMAC',
-                hash: 'SHA-256'
-            },
-            false,
-            ['sign']);
+        const key = await moCrypt.importSignKey(keyBytes);
 
-        const signed = await crypto.subtle.sign('HMAC', key, encoder.encode(value));
+        const signed = await moCrypt.signHMAC(key, encoder.encode(value));
 
         return new Uint8Array(signed);
     }
 
-    async function importSodium()
-    {
-        if (!sodium)
-        {
-            const module = await import('https://cdn.jsdelivr.net/npm/libsodium-wrappers@0.9.0/+esm');
-
-            sodium = module.default || module;
-
-            await sodium.ready;
-        }
-
-        return sodium;
-    }
-
-
     function fromBase64(value)
     {
-        return sodium.from_base64(value, sodium.base64_variants.ORIGINAL);
+        return Uint8Array.from(
+            atob(value),
+            c => c.charCodeAt(0)
+        );
     }
 
     function toBase64(bytes)
     {
-        return sodium.to_base64(bytes, sodium.base64_variants.ORIGINAL);
+        return btoa(
+            Array.from(bytes, byte => String.fromCharCode(byte))
+                .join('')
+        );
     }
 
     return {
         createKeys: async () =>
         {
-            await importSodium();
+            const signing = moCrypt.generateEd25519();
 
-            // ed25519
-            const signing = sodium.crypto_sign_keypair();
-
-            const signedPreKey = createSignedPreKey();
+            const signedPreKey = moCrypt.generateX25519();
 
             const oneTimePreKeys = [];
             for (let i = 0; i < 32; i++)
             {
                 // x25519
-                const keyPair = sodium.crypto_box_keypair();
+                const keyPair = moCrypt.generateX25519();
 
                 oneTimePreKeys.push({
                     id: i + 1,
@@ -250,7 +215,7 @@ const moE2e = (() =>
 
             return {
                 // x25519
-                identity: sodium.crypto_box_keypair(),
+                identity: moCrypt.generateX25519(),
                 signing: signing,
                 signedPreKey: {
                     id: 1,
@@ -262,7 +227,7 @@ const moE2e = (() =>
         },
         exportPublic: (key) =>
         {
-            const signedPreKeySignature = sodium.crypto_sign_detached(key.signedPreKey.publicKey, key.signing.privateKey);
+            const signedPreKeySignature = moCrypt.signEd25519(key.signedPreKey.publicKey, key.signing.privateKey);
 
             return {
                 identityPublicKey: toBase64(key.identity.publicKey),
@@ -281,17 +246,15 @@ const moE2e = (() =>
         initiateSession:
             async (peerId, myId, text, peerKey, myKey) =>
             {
-                await importSodium();
-
                 const peerIdentity = fromBase64(peerKey.IdentityPublicKey);
                 const signedPreKey = fromBase64(peerKey.SignedPreKeyPublicKey);
-                const ephemeral = sodium.crypto_box_keypair();
-                const ratchetKeyPair = sodium.crypto_box_keypair();
+                const ephemeral = moCrypt.generateX25519();
+                const ratchetKeyPair = moCrypt.generateX25519();
 
-                const dh1 = sodium.crypto_scalarmult(myKey.identity.privateKey, signedPreKey);
-                const dh2 = sodium.crypto_scalarmult(ephemeral.privateKey, peerIdentity);
-                const dh3 = sodium.crypto_scalarmult(ephemeral.privateKey, signedPreKey);
-                const dh4 = sodium.crypto_scalarmult(ephemeral.privateKey, fromBase64(peerKey.OneTimePreKeyPublicKey));
+                const dh1 = moCrypt.scalarMultipleX25519(myKey.identity.privateKey, signedPreKey);
+                const dh2 = moCrypt.scalarMultipleX25519(ephemeral.privateKey, peerIdentity);
+                const dh3 = moCrypt.scalarMultipleX25519(ephemeral.privateKey, signedPreKey);
+                const dh4 = moCrypt.scalarMultipleX25519(ephemeral.privateKey, fromBase64(peerKey.OneTimePreKeyPublicKey));
                 const dhs = [dh1, dh2, dh3, dh4];
 
                 const root = await deriveSharedSecret(dhs);
@@ -327,15 +290,13 @@ const moE2e = (() =>
             if (envelope.type !== 'x3dh-init')
                 throw new Error('Unsupported E2E envelope');
 
-            await importSodium();
-
             const initiatorIdentity = fromBase64(envelope.identityPublicKey);
             const ephemeralPublicKey = fromBase64(envelope.ephemeralPublicKey);
             const initiatorRatchetPublicKey = fromBase64(envelope.ratchetDhPublicKey);
 
-            const dh1 = sodium.crypto_scalarmult(myKey.signedPreKey.privateKey, initiatorIdentity);
-            const dh2 = sodium.crypto_scalarmult(myKey.identity.privateKey, ephemeralPublicKey);
-            const dh3 = sodium.crypto_scalarmult(myKey.signedPreKey.privateKey, ephemeralPublicKey);
+            const dh1 = moCrypt.scalarMultipleX25519(myKey.signedPreKey.privateKey, initiatorIdentity);
+            const dh2 = moCrypt.scalarMultipleX25519(myKey.identity.privateKey, ephemeralPublicKey);
+            const dh3 = moCrypt.scalarMultipleX25519(myKey.signedPreKey.privateKey, ephemeralPublicKey);
             const dhs = [dh1, dh2, dh3];
 
             if (envelope.oneTimePreKeyId)
@@ -345,7 +306,7 @@ const moE2e = (() =>
                 if (!oneTimePreKey)
                     throw new Error('One-time prekey private key unavailable');
 
-                dhs.push(sodium.crypto_scalarmult(oneTimePreKey.privateKey, ephemeralPublicKey));
+                dhs.push(moCrypt.scalarMultipleX25519(oneTimePreKey.privateKey, ephemeralPublicKey));
             }
 
             const root = await deriveSharedSecret(dhs);
@@ -362,15 +323,13 @@ const moE2e = (() =>
         },
         verify: async (keys) =>
         {
-            await importSodium();
-
             for (const key of keys)
             {
                 const identityKey = fromBase64(key.IdentityPublicKey);
                 const signedPreKey = fromBase64(key.SignedPreKeyPublicKey);
                 const signature = fromBase64(key.SignedPreKeySignature);
 
-                if (!sodium.crypto_sign_verify_detached(signature, signedPreKey, identityKey))
+                if (!moCrypt.verifyEd25519Signature(signature, signedPreKey, identityKey))
                     return false;
             }
 

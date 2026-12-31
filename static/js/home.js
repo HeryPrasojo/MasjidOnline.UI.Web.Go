@@ -130,6 +130,7 @@
             await moHub.sendTestSendText({ sessions: requests });
 
             textInput.value = '';
+            textInput.focus();
         }
 
     }
