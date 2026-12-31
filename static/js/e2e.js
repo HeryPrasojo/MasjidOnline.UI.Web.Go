@@ -25,26 +25,26 @@ const moE2e = (() =>
         const role = [senderId, receiverId].sort()[0] === senderId ? 'a->b' : 'b->a';
         const reverseRole = role === 'a->b' ? 'b->a' : 'a->b';
 
-        const kdf = (dhSecret) =>
+        const kdf = async (dhSecret) =>
         {
             const material = new Uint8Array(root.length + dhSecret.length);
             material.set(root);
             material.set(dhSecret, root.length);
-            return moCrypt.hashBLAKE2b(64, material);
+            return await moCrypt.hashSha512(material);
         };
 
-        const setInitialChains = (dhSecret) =>
+        const setInitialChains = async (dhSecret) =>
         {
-            const derived = kdf(dhSecret);
+            const derived = await kdf(dhSecret);
             root = derived.slice(0, 32);
-            const sendKey = moCrypt.hashBLAKE2b(32, concatBytes(encoder.encode(role), root));
-            const receiveKey = moCrypt.hashBLAKE2b(32, concatBytes(encoder.encode(reverseRole), root));
+            const sendKey = await moCrypt.hashSha256(concatBytes(encoder.encode(role), root));
+            const receiveKey = await moCrypt.hashSha256(concatBytes(encoder.encode(reverseRole), root));
 
             return { sendKey, receiveKey };
         };
 
         const dhSecret = await moCrypt.scalarMultipleX25519(myKeyPair.privateKey, dhPeerPublicKey);
-        const initialChains = setInitialChains(dhSecret);
+        const initialChains = await setInitialChains(dhSecret);
         const chains = {
             receiveCount: 0,
             receiveKey: initialChains.receiveKey,
@@ -67,9 +67,9 @@ const moE2e = (() =>
             {
                 myKeyPair = await moCrypt.generateX25519();
                 const dhSecret = await moCrypt.scalarMultipleX25519(myKeyPair.privateKey, dhPeerPublicKey);
-                const derived = kdf(dhSecret);
+                const derived = await kdf(dhSecret);
                 root = derived.slice(0, 32);
-                chains.sendKey = moCrypt.hashBLAKE2b(32, concatBytes(encoder.encode(role), root));
+                chains.sendKey = await moCrypt.hashSha256(concatBytes(encoder.encode(role), root));
                 chains.sendCount = 0;
             },
 
@@ -89,7 +89,7 @@ const moE2e = (() =>
                     encoder.encode(plaintext)));
                 const result = JSON.stringify({
                     c: counter,
-                    dhPublicKey: toBase64(new Uint8Array(await crypto.subtle.exportKey('raw', myKeyPair.publicKey))),
+                    dhPublicKey: toBase64(await moCrypt.exportRawKey(myKeyPair.publicKey)),
                     iv: toBase64(iv),
                     ct: toBase64(ciphertext)
                 });
@@ -108,16 +108,16 @@ const moE2e = (() =>
                 if (peerChanged)
                 {
                     const receiveDhSecret = await moCrypt.scalarMultipleX25519(myKeyPair.privateKey, peerPublicKey);
-                    const receiveDerived = kdf(receiveDhSecret);
+                    const receiveDerived = await kdf(receiveDhSecret);
                     root = receiveDerived.slice(0, 32);
-                    chains.receiveKey = moCrypt.hashBLAKE2b(32, concatBytes(encoder.encode(reverseRole), root));
+                    chains.receiveKey = await moCrypt.hashSha256(concatBytes(encoder.encode(reverseRole), root));
                     chains.receiveCount = 0;
 
                     myKeyPair = await moCrypt.generateX25519();
                     const sendDhSecret = await moCrypt.scalarMultipleX25519(myKeyPair.privateKey, peerPublicKey);
-                    const sendDerived = kdf(sendDhSecret);
+                    const sendDerived = await kdf(sendDhSecret);
                     root = sendDerived.slice(0, 32);
-                    chains.sendKey = moCrypt.hashBLAKE2b(32, concatBytes(encoder.encode(role), root));
+                    chains.sendKey = await moCrypt.hashSha256(concatBytes(encoder.encode(role), root));
                     chains.sendCount = 0;
                     dhPeerPublicKey = peerPublicKey;
                 }
@@ -165,7 +165,7 @@ const moE2e = (() =>
 
         const input = concatBytes(context, ...dhs);
 
-        return moCrypt.hashBLAKE2b(32, input);
+        return await moCrypt.hashSha256(input);
     }
 
     async function hmac(keyBytes, value)
@@ -219,13 +219,13 @@ const moE2e = (() =>
         const privateBytes = new Uint8Array(pair.privateKey);
         const publicBytes = new Uint8Array(pair.publicKey);
         const privateMaterial = algorithm === 'Ed25519' ? privateBytes.slice(0, 32) : privateBytes;
-        const privateKey = await crypto.subtle.importKey(
+        const privateKey = await moCrypt.importKey(
             'pkcs8',
             concatBytes(fromHex(pkcs8Prefix), privateMaterial),
             { name: algorithm },
             true,
             usages);
-        const publicKey = await crypto.subtle.importKey(
+        const publicKey = await moCrypt.importKey(
             'raw',
             publicBytes,
             { name: algorithm },
@@ -238,6 +238,8 @@ const moE2e = (() =>
     return {
         importStoredKeys: async (keys) =>
         {
+            await moCryptReady;
+
             if (!keys)
                 throw new Error('E2E private keys are missing; sign in again to generate them.');
 
@@ -312,18 +314,18 @@ const moE2e = (() =>
             await moCryptReady;
 
             const signedPreKeySignature = await moCrypt.signEd25519(
-                new Uint8Array(await crypto.subtle.exportKey('raw', key.signedPreKey.publicKey)),
+                await moCrypt.exportRawKey(key.signedPreKey.publicKey),
                 key.signing.privateKey);
-            const signingPublicKey = new Uint8Array(await crypto.subtle.exportKey('raw', key.signing.publicKey));
-            const identityPublicKey = new Uint8Array(await crypto.subtle.exportKey('raw', key.identity.publicKey));
-            const signedPreKeyPublicKey = new Uint8Array(await crypto.subtle.exportKey('raw', key.signedPreKey.publicKey));
+            const signingPublicKey = await moCrypt.exportRawKey(key.signing.publicKey);
+            const identityPublicKey = await moCrypt.exportRawKey(key.identity.publicKey);
+            const signedPreKeyPublicKey = await moCrypt.exportRawKey(key.signedPreKey.publicKey);
 
             const oneTimePreKeys = [];
             for (const preKey of key.oneTimePreKeys)
             {
                 oneTimePreKeys.push({
                     id: preKey.id,
-                    publicKey: toBase64(new Uint8Array(await crypto.subtle.exportKey('raw', preKey.publicKey)))
+                    publicKey: toBase64(await moCrypt.exportRawKey(preKey.publicKey))
                 });
             }
 
@@ -370,9 +372,9 @@ const moE2e = (() =>
                     envelope: JSON.stringify({
                         type: 'x3dh-init',
                         senderId: myId,
-                        identityPublicKey: toBase64(new Uint8Array(await crypto.subtle.exportKey('raw', myKey.identity.publicKey))),
-                        ephemeralPublicKey: toBase64(new Uint8Array(await crypto.subtle.exportKey('raw', ephemeral.publicKey))),
-                        ratchetDhPublicKey: toBase64(new Uint8Array(await crypto.subtle.exportKey('raw', ratchetKeyPair.publicKey))),
+                        identityPublicKey: toBase64(await moCrypt.exportRawKey(myKey.identity.publicKey)),
+                        ephemeralPublicKey: toBase64(await moCrypt.exportRawKey(ephemeral.publicKey)),
+                        ratchetDhPublicKey: toBase64(await moCrypt.exportRawKey(ratchetKeyPair.publicKey)),
                         signedPreKeyId: peerKey.SignedPreKeyId,
                         oneTimePreKeyId: peerKey.OneTimePreKeyId,
                         message
