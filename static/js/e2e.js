@@ -79,14 +79,11 @@ const moE2e = (() =>
                 const aesKey = await moCrypt.importEncryptKey(chains.sendKey);
                 const iv = moCrypt.random(new Uint8Array(12));
                 const counter = chains.sendCount;
-                const ciphertext = new Uint8Array(await moCrypt.encrypt(
-                    {
-                        name: 'AES-GCM',
-                        iv,
-                        additionalData: encoder.encode(String(counter))
-                    },
+                const ciphertext = new Uint8Array(await moCrypt.encryptAESGCM(
                     aesKey,
-                    encoder.encode(plaintext)));
+                    iv,
+                    encoder.encode(plaintext),
+                    encoder.encode(String(counter))));
                 const result = JSON.stringify({
                     c: counter,
                     dhPublicKey: toBase64(await moCrypt.exportRawKey(myKeyPair.publicKey)),
@@ -144,14 +141,11 @@ const moE2e = (() =>
                 }
 
                 const aesKey = await moCrypt.importDecryptKey(messageKey);
-                const plaintext = await moCrypt.decrypt(
-                    {
-                        name: 'AES-GCM',
-                        iv: fromBase64(packet.iv),
-                        additionalData: encoder.encode(String(packet.c))
-                    },
+                const plaintext = await moCrypt.decryptAESGCM(
                     aesKey,
-                    fromBase64(packet.ct));
+                    fromBase64(packet.iv),
+                    fromBase64(packet.ct),
+                    encoder.encode(String(packet.c)));
 
                 return decoder.decode(plaintext);
             }
@@ -203,38 +197,6 @@ const moE2e = (() =>
         return isCryptoKey(pair.privateKey) && isCryptoKey(pair.publicKey);
     }
 
-    function fromHex(value)
-    {
-        const bytes = new Uint8Array(value.length / 2);
-        for (let i = 0; i < bytes.length; i++)
-            bytes[i] = parseInt(value.slice(i * 2, i * 2 + 2), 16);
-        return bytes;
-    }
-
-    async function importLegacyKeyPair(pair, algorithm, usages, pkcs8Prefix)
-    {
-        if (isCryptoKey(pair.privateKey))
-            return pair;
-
-        const privateBytes = new Uint8Array(pair.privateKey);
-        const publicBytes = new Uint8Array(pair.publicKey);
-        const privateMaterial = algorithm === 'Ed25519' ? privateBytes.slice(0, 32) : privateBytes;
-        const privateKey = await moCrypt.importKey(
-            'pkcs8',
-            concatBytes(fromHex(pkcs8Prefix), privateMaterial),
-            { name: algorithm },
-            true,
-            usages);
-        const publicKey = await moCrypt.importKey(
-            'raw',
-            publicBytes,
-            { name: algorithm },
-            true,
-            algorithm === 'Ed25519' ? ['verify'] : []);
-
-        return { privateKey, publicKey };
-    }
-
     return {
         importStoredKeys: async (keys) =>
         {
@@ -243,37 +205,17 @@ const moE2e = (() =>
             if (!keys)
                 throw new Error('E2E private keys are missing; sign in again to generate them.');
 
-            const requiresMigration = [
+            const keyPairs = [
                 keys.identity,
                 keys.signing,
                 keys.signedPreKey,
-                ...keys.oneTimePreKeys
-            ].some((pair) => !isCryptoKeyPair(pair));
+                ...(Array.isArray(keys.oneTimePreKeys) ? keys.oneTimePreKeys : [])
+            ];
 
-            const x25519Prefix = '302e020100300506032b656e04220420';
-            const ed25519Prefix = '302e020100300506032b657004220420';
-            const identity = await importLegacyKeyPair(keys.identity, 'X25519', ['deriveBits'], x25519Prefix);
-            const signing = await importLegacyKeyPair(keys.signing, 'Ed25519', ['sign'], ed25519Prefix);
-            const signedPreKey = await importLegacyKeyPair(keys.signedPreKey, 'X25519', ['deriveBits'], x25519Prefix);
-            const oneTimePreKeys = [];
+            if (!Array.isArray(keys.oneTimePreKeys) || keyPairs.some((pair) => !pair || !isCryptoKeyPair(pair)))
+                throw new Error('Stored E2E keys are incompatible; sign in again to generate new keys.');
 
-            for (const preKey of keys.oneTimePreKeys)
-            {
-                oneTimePreKeys.push({
-                    id: preKey.id,
-                    ...(await importLegacyKeyPair(preKey, 'X25519', ['deriveBits'], x25519Prefix))
-                });
-            }
-
-            if (!requiresMigration)
-                return keys;
-
-            return {
-                identity,
-                signing,
-                signedPreKey: { id: keys.signedPreKey.id, ...signedPreKey },
-                oneTimePreKeys
-            };
+            return keys;
         },
 
         createKeys: async () =>

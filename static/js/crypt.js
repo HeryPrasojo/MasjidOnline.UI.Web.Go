@@ -1,7 +1,14 @@
 const moCrypt = {
-    decrypt: (algorithm, key, data) =>
+    decryptAESGCM: (key, iv, data, additionalData) =>
     {
-        return crypto.subtle.decrypt(algorithm, key, data);
+        return crypto.subtle.decrypt(
+            {
+                name: 'AES-GCM',
+                iv: iv,
+                additionalData: additionalData
+            },
+            key,
+            data);
     },
     derivePbkdf2: async (password, salt, iterations, length) =>
     {
@@ -22,9 +29,16 @@ const moCrypt = {
             key,
             length * 8));
     },
-    encrypt: (algorithm, key, data) =>
+    encryptAESGCM: (key, iv, data, additionalData) =>
     {
-        return crypto.subtle.encrypt(algorithm, key, data);
+        return crypto.subtle.encrypt(
+            {
+                name: 'AES-GCM',
+                iv: iv,
+                additionalData: additionalData
+            },
+            key,
+            data);
     },
     exportRawKey: async (key) =>
     {
