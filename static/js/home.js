@@ -1,5 +1,7 @@
 (async () =>
 {
+    await moDb.open();
+
     if (document.readyState == 'loading')
         document.addEventListener("DOMContentLoaded", onDOMContentLoaded);
     else
@@ -7,123 +9,129 @@
 
     document.addEventListener('moLayoutChanged', onDOMContentLoaded);
 
-    let peerSessionIds;
-    let peerPublicKeys;
-
-    var chatList;
-    var ratchet;
-    var otherUserId;
-
-    await moDb.open();
-
-    const ownUserId = await moDb.getSettingUserId();
-
-    document.addEventListener('hub.testSendText', (ev) =>
+    async function onDOMContentLoaded()
     {
-        console.log('hub.testSendText callback, detail:', ev.detail);
-
-        decryptAndAppend(ev.detail);
-    });
-
-    function onDOMContentLoaded()
-    {
-        chatList = document.getElementById('chatList');
+        const chatList = document.getElementById('chatList');
 
         const pageForm = document.getElementById('testForm');
         const textInput = document.getElementById('textInput');
         const getUserListButton = document.getElementById('getUserListButton');
         const sendTextButton = document.getElementById('sendTextButton');
 
+        const sessionId = await moDb.getSettingSessionId();
+        console.log('sessionId:', sessionId);
+        const myKey = await moDb.getE2e(0);
+        console.log('myKey:', myKey);
+        const peers = [];
+
         getUserListButton.addEventListener('click', getUserList);
         sendTextButton.addEventListener('click', sendText);
 
+        document.addEventListener(
+            'hub.testSendText',
+            async (ev) =>
+            {
+                console.log('hub.testSendText callback, detail:', ev.detail);
+
+                let value = ev.detail;
+
+                const payload = typeof value === 'object' ? value.text : value;
+                console.log('payload:', payload);
+                console.log('value:', value);
+                const envelope = JSON.parse(payload);
+                let text;
+
+                if (envelope.type === 'x3dh-init')
+                {
+                    const session = await moE2e.respondToSession(envelope, myKey, String(sessionId));
+                    text = session.plaintext;
+
+                    let p = {
+                        key: {
+                            SessionId: Number(session.peerId),
+                        },
+                        ratchet: session.ratchet,
+                    };
+
+                    peers.push(p);
+                }
+                else if (envelope.type === 'ratchet')
+                {
+                    const p = peers.find((p) => p.key.SessionId === envelope.sessionId);
+
+                    text = await p.ratchet.decrypt(envelope.message);
+                }
+                else
+                {
+                    throw new Error('Unsupported E2E envelope');
+                }
+
+                const li = document.createElement('li');
+                li.textContent = text;
+                chatList.appendChild(li);
+            });
+
         async function getUserList()
         {
-            peerSessionIds = await moHub.sendTestUserList();
+            const peerSessionIds = await moHub.sendTestUserList();
 
-            peerPublicKeys = await moHub.sendSessionSessionGetPublicKey({ SessionIds: peerSessionIds });
+            const peerPublicKeys = await moHub.sendSessionSessionGetPublicKey({ SessionIds: peerSessionIds });
+
+            if (!moE2e.verify(peerPublicKeys))
+                console.log('Peer public keys verification failed');
+
+            let p = peerPublicKeys.map((key) => ({
+                key,
+                ratchet: null,
+            }));
+
+            peers.push(...p);
         }
 
         async function sendText()
         {
             const text = textInput.value;
 
-            let envelope;
+            const requests = [];
 
-            if (!ratchet)
+            for (const peer of peers)
             {
-                const session = await moX3DH.initiateSession(otherUserId, ownUserId, text.toString());
-                ratchet = session.ratchet;
-                envelope = session.envelope;
-            }
-            else
-            {
-                const message = await ratchet.encrypt(text.toString());
-                envelope = JSON.stringify({ type: 'ratchet', message });
+                if (!peer.ratchet)
+                {
+                    let envelope;
+
+                    const session = await moE2e.initiateSession(
+                        String(peer.key.SessionId),
+                        String(sessionId),
+                        text,
+                        peer.key,
+                        myKey);
+
+                    peer.ratchet = session.ratchet;
+                    envelope = session.envelope;
+
+                    const request = { sessionId: peer.key.SessionId, text: envelope };
+                    console.log('sendText, request:', request);
+                    requests.push(request);
+                }
+                else
+                {
+                    let envelope;
+
+                    const message = await peer.ratchet.encrypt(text);
+                    envelope = JSON.stringify({ type: 'ratchet', sessionId, message });
+
+                    const request = { sessionId: peer.key.SessionId, text: envelope };
+                    console.log('sendText, request:', request);
+                    requests.push(request);
+                }
             }
 
-            const request = { userId: otherUserId, text: envelope };
-            console.log('sendText, request:', request);
-            await moHub.sendTestSendText(request);
+            await moHub.sendTestSendText({ sessions: requests });
+
             textInput.value = '';
         }
 
-    }
-
-    async function decryptAndAppend(value)
-    {
-        try
-        {
-            const payload = typeof value === 'object' ? value.text : value;
-            console.log('payload:', payload);
-            console.log('value:', value);
-            const envelope = JSON.parse(payload);
-            let text;
-
-            if (envelope.type === 'x3dh-init')
-            {
-                const session = await moX3DH.respondToSession(envelope);
-                ratchet = session.ratchet;
-                otherUserId = session.peerId;
-                text = session.plaintext;
-            }
-            else if (envelope.type === 'ratchet')
-            {
-                if (!ratchet)
-                    throw new Error('Receive session not initialized');
-
-                text = await ratchet.decrypt(envelope.message);
-            }
-            else
-            {
-                throw new Error('Unsupported E2E envelope');
-            }
-
-            const li = document.createElement('li');
-            li.textContent = text;
-            chatList.appendChild(li);
-        }
-        catch (error)
-        {
-            let packetCounter;
-            try
-            {
-                packetCounter = JSON.parse(typeof value === 'object' ? value.text : value).c;
-            }
-            catch
-            {
-            }
-
-            console.error(
-                'E2E decrypt failed:',
-                error,
-                'packet counter:',
-                packetCounter,
-                'own/peer:',
-                ownUserId,
-                otherUserId);
-            alert('E2E decrypt failed. Check that both users selected each other, use the same passphrase, and initialize/reinitialize together.');
-        }
     }
 
 })();

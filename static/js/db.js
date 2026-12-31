@@ -43,7 +43,7 @@ const moDb = (() =>
 
     async function get(objectStoreName, key)
     {
-        return new Promise((resolve, reject) =>
+        return await new Promise((resolve, reject) =>
         {
             const request = db.transaction(objectStoreName)
                 .objectStore(objectStoreName)
@@ -67,9 +67,14 @@ const moDb = (() =>
             transaction.onerror = () => reject(transaction.error);
         });
     }
+
     async function setE2e(key, object)
     {
         await set(e2eObjectStoreName, key, object);
+    }
+    async function getE2e(key)
+    {
+        return await get(e2eObjectStoreName, key);
     }
 
     async function getSettingSessionId()
@@ -113,6 +118,7 @@ const moDb = (() =>
         open,
         set,
 
+        getE2e,
         setE2e,
 
         getSettingSessionId,
