@@ -12,7 +12,7 @@
     document.addEventListener("moLayoutChanged", onLayoutChanged);
 
     const e2eKeys = await moE2e.createKeys()
-    const e2ePublicKeys = moE2e.exportPublic(e2eKeys)
+    const e2ePublicKeys = await moE2e.exportPublic(e2eKeys)
 
     await moDb.open();
 

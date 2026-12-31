@@ -20,7 +20,10 @@
 
         const sessionId = await moDb.getSettingSessionId();
         console.log('sessionId:', sessionId);
-        const myKey = await moDb.getE2e(0);
+        const storedKey = await moDb.getE2e(0);
+        const myKey = await moE2e.importStoredKeys(storedKey);
+        if (myKey !== storedKey)
+            await moDb.setE2e(0, myKey);
         console.log('myKey:', myKey);
         const peers = [];
 

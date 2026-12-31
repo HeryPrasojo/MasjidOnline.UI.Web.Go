@@ -1,6 +1,6 @@
 var moCrypt;
 
-(async () =>
+var moCryptReady = (async () =>
 {
     const module = await import('https://cdn.jsdelivr.net/npm/libsodium-wrappers@0.9.0/+esm');
 
@@ -17,13 +17,19 @@ var moCrypt;
         {
             return crypto.subtle.encrypt(algorithm, key, data);
         },
-        generateEd25519: () =>
+        generateEd25519: async () =>
         {
-            return sodium.crypto_sign_keypair();
+            return await crypto.subtle.generateKey(
+                { name: 'Ed25519' },
+                true,
+                ['sign', 'verify']);
         },
-        generateX25519: () =>
+        generateX25519: async () =>
         {
-            return sodium.crypto_box_keypair();
+            return await crypto.subtle.generateKey(
+                { name: 'X25519' },
+                true,
+                ['deriveBits']);
         },
         hashBLAKE2b: (size, bytes) =>
         {
@@ -52,22 +58,47 @@ var moCrypt;
         {
             return crypto.getRandomValues(array);
         },
-        scalarMultipleX25519: (privateKey, publicKey) =>
+        scalarMultipleX25519: async (privateKey, publicKey) =>
         {
-            return sodium.crypto_scalarmult(privateKey, publicKey);
+            const importedPublicKey = await crypto.subtle.importKey(
+                'raw',
+                publicKey,
+                { name: 'X25519' },
+                false,
+                []);
+
+            return new Uint8Array(await crypto.subtle.deriveBits(
+                { name: 'X25519', public: importedPublicKey },
+                privateKey,
+                256));
         },
         signHMAC: (key, data) =>
         {
             return crypto.subtle.sign('HMAC', key, data);
         },
-        signEd25519: (message, privateKey) =>
+        signEd25519: async (message, privateKey) =>
         {
-            return sodium.crypto_sign_detached(message, privateKey);
+            return new Uint8Array(await crypto.subtle.sign(
+                { name: 'Ed25519' },
+                privateKey,
+                message));
         },
-        verifyEd25519Signature: (signature, message, publicKey) =>
+        verifyEd25519Signature: async (signature, message, publicKey) =>
         {
-            return sodium.crypto_sign_verify_detached(signature, message, publicKey);
+            const key = await crypto.subtle.importKey(
+                'raw',
+                publicKey,
+                { name: 'Ed25519' },
+                false,
+                ['verify']);
+
+            return await crypto.subtle.verify(
+                { name: 'Ed25519' },
+                key,
+                signature,
+                message);
         }
     };
 
+    return moCrypt;
 })();
