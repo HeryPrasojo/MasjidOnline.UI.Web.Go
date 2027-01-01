@@ -28,43 +28,40 @@
         sendTextButton.addEventListener('click', sendText);
 
         document.addEventListener(
+            'hub.testSendFirstText',
+            async (ev) =>
+            {
+                console.log('hub.testSendFirstText callback, detail:', ev.detail);
+
+                const envelope = JSON.parse(ev.detail);
+
+                const session = await moE2e.respondToSession(envelope, myKey, String(sessionId));
+                let text = session.plaintext;
+
+                let p = {
+                    key: {
+                        SessionId: Number(session.peerId),
+                    },
+                    ratchet: session.ratchet,
+                };
+                peers.push(p);
+
+                const li = document.createElement('li');
+                li.textContent = text;
+                chatList.appendChild(li);
+            });
+
+        document.addEventListener(
             'hub.testSendText',
             async (ev) =>
             {
                 console.log('hub.testSendText callback, detail:', ev.detail);
 
-                let value = ev.detail;
+                const envelope = JSON.parse(ev.detail);
 
-                const payload = typeof value === 'object' ? value.text : value;
-                console.log('payload:', payload);
-                console.log('value:', value);
-                const envelope = JSON.parse(payload);
-                let text;
+                const p = peers.find((p) => p.key.SessionId === envelope.sessionId);
 
-                if (envelope.type === 'x3dh-init')
-                {
-                    const session = await moE2e.respondToSession(envelope, myKey, String(sessionId));
-                    text = session.plaintext;
-
-                    let p = {
-                        key: {
-                            SessionId: Number(session.peerId),
-                        },
-                        ratchet: session.ratchet,
-                    };
-
-                    peers.push(p);
-                }
-                else if (envelope.type === 'ratchet')
-                {
-                    const p = peers.find((p) => p.key.SessionId === envelope.sessionId);
-
-                    text = await p.ratchet.decrypt(envelope.message);
-                }
-                else
-                {
-                    throw new Error('Unsupported E2E envelope');
-                }
+                let text = await p.ratchet.decrypt(envelope.message);
 
                 const li = document.createElement('li');
                 li.textContent = text;
@@ -92,14 +89,13 @@
         {
             const text = textInput.value;
 
-            const requests = [];
+            const firstTextRequests = [];
+            const textRequests = [];
 
             for (const peer of peers)
             {
                 if (!peer.ratchet)
                 {
-                    let envelope;
-
                     const session = await moE2e.initiateSession(
                         String(peer.key.SessionId),
                         String(sessionId),
@@ -108,31 +104,32 @@
                         myKey);
 
                     peer.ratchet = session.ratchet;
-                    envelope = session.envelope;
+                    let envelope = session.envelope;
 
-                    const request = { sessionId: peer.key.SessionId, text: envelope };
-                    console.log('sendText, request:', request);
-                    requests.push(request);
+                    const request = { sessionId: peer.key.SessionId, text: JSON.stringify(envelope) };
+                    console.log('sendFirstText, request:', request);
+                    firstTextRequests.push(request);
                 }
                 else
                 {
-                    let envelope;
-
                     const message = await peer.ratchet.encrypt(text);
-                    envelope = JSON.stringify({ type: 'ratchet', sessionId, message });
+                    let envelope = JSON.stringify({ sessionId, message });
 
                     const request = { sessionId: peer.key.SessionId, text: envelope };
                     console.log('sendText, request:', request);
-                    requests.push(request);
+                    textRequests.push(request);
                 }
             }
 
-            await moHub.sendTestSendText({ sessions: requests });
+            if (firstTextRequests.length > 0)
+                await moHub.sendTestSendFirstText({ sessions: firstTextRequests });
+
+            if (textRequests.length > 0)
+                await moHub.sendTestSendText({ sessions: textRequests });
 
             textInput.value = '';
             textInput.focus();
         }
-
     }
 
 })();

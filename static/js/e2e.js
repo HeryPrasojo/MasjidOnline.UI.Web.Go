@@ -87,20 +87,19 @@ const moE2e = (() =>
                     iv,
                     encoder.encode(plaintext),
                     encoder.encode(String(counter))));
-                const result = JSON.stringify({
+                const result = {
                     c: counter,
                     dhPublicKey: toBase64(await moCrypt.exportRawKey(myKeyPair.publicKey)),
                     iv: toBase64(iv),
                     ct: toBase64(ciphertext)
-                });
+                };
 
                 chains.sendCount++;
                 return result;
             },
 
-            async decrypt(payload)
+            async decrypt(packet)
             {
-                const packet = JSON.parse(payload);
                 const peerPublicKey = fromBase64(packet.dhPublicKey);
                 const peerChanged = dhPeerPublicKey.length !== peerPublicKey.length
                     || peerPublicKey.some((byte, index) => byte !== dhPeerPublicKey[index]);
@@ -200,7 +199,6 @@ const moE2e = (() =>
             const oneTimePreKeys = [];
             for (let i = 0; i < 32; i++)
             {
-                // x25519
                 const keyPair = await moCrypt.generateX25519();
 
                 oneTimePreKeys.push({
@@ -211,7 +209,6 @@ const moE2e = (() =>
             }
 
             return {
-                // x25519
                 identity: await moCrypt.generateX25519(),
                 signing: signing,
                 signedPreKey: [{
@@ -263,14 +260,12 @@ const moE2e = (() =>
                 const signedPreKey = fromBase64(peerKey.SignedPreKeyPublicKey);
                 const ephemeral = await moCrypt.generateX25519();
                 const ratchetKeyPair = await moCrypt.generateX25519();
+                const oneTimePreKeyId = peerKey.OneTimePreKeyId;
 
                 const dh1 = await moCrypt.scalarMultipleX25519(myKey.identity.privateKey, signedPreKey);
                 const dh2 = await moCrypt.scalarMultipleX25519(ephemeral.privateKey, peerIdentity);
                 const dh3 = await moCrypt.scalarMultipleX25519(ephemeral.privateKey, signedPreKey);
-                const oneTimePreKeyId = peerKey.OneTimePreKeyId;
-                const dh4 = await moCrypt.scalarMultipleX25519(
-                    ephemeral.privateKey,
-                    fromBase64(peerKey.OneTimePreKeyPublicKey));
+                const dh4 = await moCrypt.scalarMultipleX25519(ephemeral.privateKey, fromBase64(peerKey.OneTimePreKeyPublicKey));
                 const dhs = [dh1, dh2, dh3, dh4];
 
                 const root = await deriveSharedSecret(dhs);
@@ -286,8 +281,7 @@ const moE2e = (() =>
 
                 return {
                     ratchet,
-                    envelope: JSON.stringify({
-                        type: 'x3dh-init',
+                    envelope: {
                         senderId: myId,
                         identityPublicKey: toBase64(await moCrypt.exportRawKey(myKey.identity.publicKey)),
                         ephemeralPublicKey: toBase64(await moCrypt.exportRawKey(ephemeral.publicKey)),
@@ -295,18 +289,15 @@ const moE2e = (() =>
                         signedPreKeyId: peerKey.SignedPreKeyId,
                         oneTimePreKeyId,
                         message
-                    })
+                    }
                 };
             },
         // todo move mySessionId to myKey.sessionId
-        respondToSession: async (envelopeJson, myKey, mySessionId) =>
+        respondToSession: async (envelope, myKey, mySessionId) =>
         {
-            await moCryptReady;
-
-            const envelope = typeof envelopeJson === 'string' ? JSON.parse(envelopeJson) : envelopeJson;
             console.log('respondToSession, envelope:', envelope);
-            if (envelope.type !== 'x3dh-init')
-                throw new Error('Unsupported E2E envelope');
+
+            await moCryptReady;
 
             const initiatorIdentity = fromBase64(envelope.identityPublicKey);
             const ephemeralPublicKey = fromBase64(envelope.ephemeralPublicKey);

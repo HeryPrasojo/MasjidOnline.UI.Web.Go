@@ -77,15 +77,6 @@ const moHub = {};
 
     connection.on('logout', logout);
 
-    connection.on('testSendText', (arg) =>
-    {
-        console.log('testSendText, arg:', arg);
-        const event = new CustomEvent("hub.testSendText", { detail: arg });
-        document.dispatchEvent(event);
-
-        return true;
-    });
-
 
     moHub.sendContactListContactListTable = async (request) =>
     {
@@ -138,19 +129,10 @@ const moHub = {};
         return await invoke("ChatTable", request);
     }
 
+
     moHub.sendCryptEndToEndGetPublic = async (request) =>
     {
         return await invoke("CryptEndToEndGetPublic", request);
-    }
-
-    moHub.sendTestUserList = async () =>
-    {
-        return await invoke('TestUserList');
-    }
-
-    moHub.sendTestSendText = async (request) =>
-    {
-        return await invoke('TestSendText', request);
     }
 
 
@@ -237,6 +219,36 @@ const moHub = {};
     {
         await invoke("UserUserLogout");
     }
+
+    moHub.sendTestUserList = async () =>
+    {
+        return await invoke('TestUserList');
+    }
+
+
+    moHub.sendTestSendFirstText = async (request) =>
+    {
+        return await invoke('TestSendFirstText', request);
+    }
+    moHub.sendTestSendText = async (request) =>
+    {
+        return await invoke('TestSendText', request);
+    }
+
+    connection.on('testSendFirstText', (arg) =>
+    {
+        const event = new CustomEvent("hub.testSendFirstText", { detail: arg });
+        document.dispatchEvent(event);
+
+        return true;
+    });
+    connection.on('testSendText', (arg) =>
+    {
+        const event = new CustomEvent("hub.testSendText", { detail: arg });
+        document.dispatchEvent(event);
+
+        return true;
+    });
 
 
     await startConnection();
