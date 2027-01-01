@@ -209,11 +209,14 @@ const moE2e = (() =>
             const keyPairs = [
                 keys.identity,
                 keys.signing,
-                keys.signedPreKey,
+                ...(Array.isArray(keys.signedPreKey) ? keys.signedPreKey : []),
                 ...(Array.isArray(keys.oneTimePreKeys) ? keys.oneTimePreKeys : [])
             ];
 
-            if (!Array.isArray(keys.oneTimePreKeys) || keyPairs.some((pair) => !pair || !isCryptoKeyPair(pair)))
+            if (!Array.isArray(keys.signedPreKey)
+                || keys.signedPreKey.length === 0
+                || !Array.isArray(keys.oneTimePreKeys)
+                || keyPairs.some((pair) => !pair || !isCryptoKeyPair(pair)))
                 throw new Error('Stored E2E keys are incompatible; sign in again to generate new keys.');
 
             return keys;
@@ -244,11 +247,11 @@ const moE2e = (() =>
                 // x25519
                 identity: await moCrypt.generateX25519(),
                 signing: signing,
-                signedPreKey: {
+                signedPreKey: [{
                     id: 1,
                     privateKey: signedPreKey.privateKey,
                     publicKey: signedPreKey.publicKey
-                },
+                }],
                 oneTimePreKeys,
             };
         },
@@ -256,12 +259,13 @@ const moE2e = (() =>
         {
             await moCryptReady;
 
+            const signedPreKey = key.signedPreKey[0];
             const signedPreKeySignature = await moCrypt.signEd25519(
-                await moCrypt.exportRawKey(key.signedPreKey.publicKey),
+                await moCrypt.exportRawKey(signedPreKey.publicKey),
                 key.signing.privateKey);
             const signingPublicKey = await moCrypt.exportRawKey(key.signing.publicKey);
             const identityPublicKey = await moCrypt.exportRawKey(key.identity.publicKey);
-            const signedPreKeyPublicKey = await moCrypt.exportRawKey(key.signedPreKey.publicKey);
+            const signedPreKeyPublicKey = await moCrypt.exportRawKey(signedPreKey.publicKey);
 
             const oneTimePreKeys = [];
             for (const preKey of key.oneTimePreKeys)
@@ -276,7 +280,7 @@ const moE2e = (() =>
                 identityPublicKey: toBase64(identityPublicKey),
                 signingPublicKey: toBase64(signingPublicKey),
                 signedPreKey: {
-                    id: key.signedPreKey.id,
+                    id: signedPreKey.id,
                     publicKey: toBase64(signedPreKeyPublicKey),
                     signature: toBase64(signedPreKeySignature)
                 },
@@ -340,10 +344,15 @@ const moE2e = (() =>
             const initiatorIdentity = fromBase64(envelope.identityPublicKey);
             const ephemeralPublicKey = fromBase64(envelope.ephemeralPublicKey);
             const initiatorRatchetPublicKey = fromBase64(envelope.ratchetDhPublicKey);
+            const signedPreKey = myKey.signedPreKey.find(
+                (preKey) => String(preKey.id) === String(envelope.signedPreKeyId));
 
-            const dh1 = await moCrypt.scalarMultipleX25519(myKey.signedPreKey.privateKey, initiatorIdentity);
+            if (!signedPreKey)
+                throw new Error('Signed prekey private key unavailable');
+
+            const dh1 = await moCrypt.scalarMultipleX25519(signedPreKey.privateKey, initiatorIdentity);
             const dh2 = await moCrypt.scalarMultipleX25519(myKey.identity.privateKey, ephemeralPublicKey);
-            const dh3 = await moCrypt.scalarMultipleX25519(myKey.signedPreKey.privateKey, ephemeralPublicKey);
+            const dh3 = await moCrypt.scalarMultipleX25519(signedPreKey.privateKey, ephemeralPublicKey);
             const oneTimePreKey = myKey.oneTimePreKeys.find(
                 (preKey) => String(preKey.id) === String(envelope.oneTimePreKeyId));
 
@@ -358,7 +367,7 @@ const moE2e = (() =>
                 root,
                 mySessionId,
                 envelope.senderId,
-                myKey.signedPreKey,
+                signedPreKey,
                 initiatorRatchetPublicKey);
             const plaintext = await ratchet.decrypt(envelope.message);
             await ratchet.rotateForSend();

@@ -21,6 +21,7 @@
         const sessionId = await moDb.getSettingSessionId();
         console.log('sessionId:', sessionId);
         const storedKey = await moDb.getE2e(0);
+        console.log('storedKey:', storedKey);
         const myKey = await moE2e.importStoredKeys(storedKey);
         if (myKey !== storedKey)
             await moDb.setE2e(0, myKey);
