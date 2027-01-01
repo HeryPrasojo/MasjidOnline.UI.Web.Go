@@ -4,8 +4,8 @@ const moCrypt = {
         return crypto.subtle.decrypt(
             {
                 name: 'AES-GCM',
-                iv: iv,
-                additionalData: additionalData
+                iv,
+                additionalData
             },
             key,
             data);
@@ -23,8 +23,8 @@ const moCrypt = {
             {
                 name: 'PBKDF2',
                 hash: 'SHA-256',
-                salt: salt,
-                iterations: iterations
+                salt,
+                iterations
             },
             key,
             length * 8));
@@ -34,8 +34,8 @@ const moCrypt = {
         return crypto.subtle.encrypt(
             {
                 name: 'AES-GCM',
-                iv: iv,
-                additionalData: additionalData
+                iv,
+                additionalData
             },
             key,
             data);
@@ -81,7 +81,8 @@ const moCrypt = {
     importSignKey: (keyData) =>
     {
         return crypto.subtle.importKey(
-            'raw', keyData,
+            'raw',
+            keyData,
             {
                 name: 'HMAC',
                 hash: 'SHA-256'

@@ -312,9 +312,9 @@ const moE2e = (() =>
             const ephemeralPublicKey = fromBase64(envelope.ephemeralPublicKey);
             const initiatorRatchetPublicKey = fromBase64(envelope.ratchetDhPublicKey);
             const signedPreKey = myKey.signedPreKey
-                .find((preKey) => String(preKey.id) === String(envelope.signedPreKeyId));
+                .find((preKey) => preKey.id === envelope.signedPreKeyId);
             const oneTimePreKey = myKey.oneTimePreKeys
-                .find((preKey) => String(preKey.id) === String(envelope.oneTimePreKeyId));
+                .find((preKey) => preKey.id === envelope.oneTimePreKeyId);
 
             const dh1 = await moCrypt.scalarMultipleX25519(signedPreKey.privateKey, initiatorIdentity);
             const dh2 = await moCrypt.scalarMultipleX25519(myKey.identity.privateKey, ephemeralPublicKey);
