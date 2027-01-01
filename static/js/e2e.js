@@ -18,6 +18,11 @@ const moE2e = (() =>
         return result;
     }
 
+    async function deriveChainKey(role, root)
+    {
+        return await moCrypt.hashSha256(concatBytes(encoder.encode(role), root));
+    }
+
     async function createDhFromRoot(root, senderId, receiverId, myKeyPair, peerPublicKey)
     {
         let dhPeerPublicKey = peerPublicKey;
@@ -30,15 +35,14 @@ const moE2e = (() =>
             const material = new Uint8Array(root.length + dhSecret.length);
             material.set(root);
             material.set(dhSecret, root.length);
-            return await moCrypt.hashSha512(material);
+            return await moCrypt.hashSha256(material);
         };
 
         const setInitialChains = async (dhSecret) =>
         {
-            const derived = await kdf(dhSecret);
-            root = derived.slice(0, 32);
-            const sendKey = await moCrypt.hashSha256(concatBytes(encoder.encode(role), root));
-            const receiveKey = await moCrypt.hashSha256(concatBytes(encoder.encode(reverseRole), root));
+            root = await kdf(dhSecret);
+            const sendKey = await deriveChainKey(role, root);
+            const receiveKey = await deriveChainKey(reverseRole, root);
 
             return { sendKey, receiveKey };
         };
@@ -67,9 +71,8 @@ const moE2e = (() =>
             {
                 myKeyPair = await moCrypt.generateX25519();
                 const dhSecret = await moCrypt.scalarMultipleX25519(myKeyPair.privateKey, dhPeerPublicKey);
-                const derived = await kdf(dhSecret);
-                root = derived.slice(0, 32);
-                chains.sendKey = await moCrypt.hashSha256(concatBytes(encoder.encode(role), root));
+                root = await kdf(dhSecret);
+                chains.sendKey = await deriveChainKey(role, root);
                 chains.sendCount = 0;
             },
 
@@ -105,16 +108,14 @@ const moE2e = (() =>
                 if (peerChanged)
                 {
                     const receiveDhSecret = await moCrypt.scalarMultipleX25519(myKeyPair.privateKey, peerPublicKey);
-                    const receiveDerived = await kdf(receiveDhSecret);
-                    root = receiveDerived.slice(0, 32);
-                    chains.receiveKey = await moCrypt.hashSha256(concatBytes(encoder.encode(reverseRole), root));
+                    root = await kdf(receiveDhSecret);
+                    chains.receiveKey = await deriveChainKey(reverseRole, root);
                     chains.receiveCount = 0;
 
                     myKeyPair = await moCrypt.generateX25519();
                     const sendDhSecret = await moCrypt.scalarMultipleX25519(myKeyPair.privateKey, peerPublicKey);
-                    const sendDerived = await kdf(sendDhSecret);
-                    root = sendDerived.slice(0, 32);
-                    chains.sendKey = await moCrypt.hashSha256(concatBytes(encoder.encode(role), root));
+                    root = await kdf(sendDhSecret);
+                    chains.sendKey = await deriveChainKey(role, root);
                     chains.sendCount = 0;
                     dhPeerPublicKey = peerPublicKey;
                 }
@@ -159,7 +160,7 @@ const moE2e = (() =>
 
         const input = concatBytes(context, ...dhs);
 
-        return await moCrypt.hashSha256(input);
+        return await moCrypt.hashSha512(input);
     }
 
     async function hmac(keyBytes, value)
@@ -295,7 +296,10 @@ const moE2e = (() =>
                 const dh1 = await moCrypt.scalarMultipleX25519(myKey.identity.privateKey, signedPreKey);
                 const dh2 = await moCrypt.scalarMultipleX25519(ephemeral.privateKey, peerIdentity);
                 const dh3 = await moCrypt.scalarMultipleX25519(ephemeral.privateKey, signedPreKey);
-                const dh4 = await moCrypt.scalarMultipleX25519(ephemeral.privateKey, fromBase64(peerKey.OneTimePreKeyPublicKey));
+                const oneTimePreKeyId = peerKey.OneTimePreKeyId;
+                const dh4 = await moCrypt.scalarMultipleX25519(
+                    ephemeral.privateKey,
+                    fromBase64(peerKey.OneTimePreKeyPublicKey));
                 const dhs = [dh1, dh2, dh3, dh4];
 
                 const root = await deriveSharedSecret(dhs);
@@ -318,7 +322,7 @@ const moE2e = (() =>
                         ephemeralPublicKey: toBase64(await moCrypt.exportRawKey(ephemeral.publicKey)),
                         ratchetDhPublicKey: toBase64(await moCrypt.exportRawKey(ratchetKeyPair.publicKey)),
                         signedPreKeyId: peerKey.SignedPreKeyId,
-                        oneTimePreKeyId: peerKey.OneTimePreKeyId,
+                        oneTimePreKeyId,
                         message
                     })
                 };
@@ -340,17 +344,14 @@ const moE2e = (() =>
             const dh1 = await moCrypt.scalarMultipleX25519(myKey.signedPreKey.privateKey, initiatorIdentity);
             const dh2 = await moCrypt.scalarMultipleX25519(myKey.identity.privateKey, ephemeralPublicKey);
             const dh3 = await moCrypt.scalarMultipleX25519(myKey.signedPreKey.privateKey, ephemeralPublicKey);
-            const dhs = [dh1, dh2, dh3];
+            const oneTimePreKey = myKey.oneTimePreKeys.find(
+                (preKey) => String(preKey.id) === String(envelope.oneTimePreKeyId));
 
-            if (envelope.oneTimePreKeyId)
-            {
-                const oneTimePreKey = myKey.oneTimePreKeys.find((preKey) => preKey.id === envelope.oneTimePreKeyId);
+            if (!oneTimePreKey)
+                throw new Error('One-time prekey private key unavailable');
 
-                if (!oneTimePreKey)
-                    throw new Error('One-time prekey private key unavailable');
-
-                dhs.push(await moCrypt.scalarMultipleX25519(oneTimePreKey.privateKey, ephemeralPublicKey));
-            }
+            const dh4 = await moCrypt.scalarMultipleX25519(oneTimePreKey.privateKey, ephemeralPublicKey);
+            const dhs = [dh1, dh2, dh3, dh4];
 
             const root = await deriveSharedSecret(dhs);
             const ratchet = await createDhFromRoot(
