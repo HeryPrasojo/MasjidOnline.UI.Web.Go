@@ -188,40 +188,7 @@ const moE2e = (() =>
         );
     }
 
-    function isCryptoKey(value)
-    {
-        return value && typeof value === 'object' && value.type && value.algorithm;
-    }
-
-    function isCryptoKeyPair(pair)
-    {
-        return isCryptoKey(pair.privateKey) && isCryptoKey(pair.publicKey);
-    }
-
     return {
-        importStoredKeys: async (keys) =>
-        {
-            await moCryptReady;
-
-            if (!keys)
-                throw new Error('E2E private keys are missing; sign in again to generate them.');
-
-            const keyPairs = [
-                keys.identity,
-                keys.signing,
-                ...(Array.isArray(keys.signedPreKey) ? keys.signedPreKey : []),
-                ...(Array.isArray(keys.oneTimePreKeys) ? keys.oneTimePreKeys : [])
-            ];
-
-            if (!Array.isArray(keys.signedPreKey)
-                || keys.signedPreKey.length === 0
-                || !Array.isArray(keys.oneTimePreKeys)
-                || keyPairs.some((pair) => !pair || !isCryptoKeyPair(pair)))
-                throw new Error('Stored E2E keys are incompatible; sign in again to generate new keys.');
-
-            return keys;
-        },
-
         createKeys: async () =>
         {
             await moCryptReady;
@@ -259,7 +226,7 @@ const moE2e = (() =>
         {
             await moCryptReady;
 
-            const signedPreKey = key.signedPreKey[0];
+            const signedPreKey = key.signedPreKey.sort((a, b) => b.id - a.id)[0];
             const signedPreKeySignature = await moCrypt.signEd25519(
                 await moCrypt.exportRawKey(signedPreKey.publicKey),
                 key.signing.privateKey);
@@ -344,21 +311,14 @@ const moE2e = (() =>
             const initiatorIdentity = fromBase64(envelope.identityPublicKey);
             const ephemeralPublicKey = fromBase64(envelope.ephemeralPublicKey);
             const initiatorRatchetPublicKey = fromBase64(envelope.ratchetDhPublicKey);
-            const signedPreKey = myKey.signedPreKey.find(
-                (preKey) => String(preKey.id) === String(envelope.signedPreKeyId));
-
-            if (!signedPreKey)
-                throw new Error('Signed prekey private key unavailable');
+            const signedPreKey = myKey.signedPreKey
+                .find((preKey) => String(preKey.id) === String(envelope.signedPreKeyId));
+            const oneTimePreKey = myKey.oneTimePreKeys
+                .find((preKey) => String(preKey.id) === String(envelope.oneTimePreKeyId));
 
             const dh1 = await moCrypt.scalarMultipleX25519(signedPreKey.privateKey, initiatorIdentity);
             const dh2 = await moCrypt.scalarMultipleX25519(myKey.identity.privateKey, ephemeralPublicKey);
             const dh3 = await moCrypt.scalarMultipleX25519(signedPreKey.privateKey, ephemeralPublicKey);
-            const oneTimePreKey = myKey.oneTimePreKeys.find(
-                (preKey) => String(preKey.id) === String(envelope.oneTimePreKeyId));
-
-            if (!oneTimePreKey)
-                throw new Error('One-time prekey private key unavailable');
-
             const dh4 = await moCrypt.scalarMultipleX25519(oneTimePreKey.privateKey, ephemeralPublicKey);
             const dhs = [dh1, dh2, dh3, dh4];
 
